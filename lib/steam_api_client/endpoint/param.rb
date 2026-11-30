@@ -6,7 +6,7 @@ module SteamApiClient
       NO_DEFAULT = Object.new.freeze
       private_constant :NO_DEFAULT
 
-      attr_reader :type, :as, :default, :allowed
+      attr_reader :type, :as, :default, :allowed, :max
 
       TYPES.each do |type|
         define_singleton_method(type) { |**options| new(type, **options) }
@@ -16,13 +16,16 @@ module SteamApiClient
       # @param [Symbol, nil] as the name Steam uses for the param, when it differs
       # @param default the value used when the keyword isn't given. Without one, the keyword is required.
       # @param [Array, nil] in the only values allowed
-      def initialize(type, as: nil, default: NO_DEFAULT, in: nil)
+      # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
+      def initialize(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
+        raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !type.end_with?("_list")
 
         @type = type
         @as = as
         @default = default
         @allowed = binding.local_variable_get(:in)
+        @max = max
         freeze
       end
 
@@ -71,6 +74,7 @@ module SteamApiClient
 
       def list(name, value, &)
         invalid(name, "an Array", value) unless value.is_a?(::Array)
+        raise ArgumentError, "#{name} must have at most #{max} items, got #{value.size}" if max && value.size > max
 
         value.map(&).join(",")
       end

@@ -66,6 +66,18 @@ RSpec.describe SteamApiClient::Endpoint do
       expect(described_class.integer).to be_required
       expect(described_class.integer(default: nil)).not_to be_required
     end
+
+    it "limits the size of lists with max:" do
+      ids = described_class.integer_list(max: 3)
+
+      expect(ids.convert(:steamids, [1, 2, 3])).to eq("1,2,3")
+      expect { ids.convert(:steamids, [1, 2, 3, 4]) }.to raise_error(ArgumentError, "steamids must have at most 3 items, got 4")
+      expect(described_class.string_list(max: 1).convert(:tags, [])).to eq("")
+    end
+
+    it "only takes max: for lists" do
+      expect { described_class.integer(max: 1) }.to raise_error(ArgumentError, "max is only for lists, not :integer")
+    end
   end
 
   describe "#key?" do
