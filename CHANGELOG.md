@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `player_summaries` and `player_bans` raise `ArgumentError` for more than 100 `steamids`, before any request. Steam silently ignored every ID after the 100th, so those calls returned partial results; split longer lists with `each_slice(100)` (#132).
+
 ## [1.6.0] - 2026-11-04
 
 ### Added

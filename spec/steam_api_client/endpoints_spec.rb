@@ -45,6 +45,22 @@ RSpec.describe "Steam API endpoints" do
     end
   end
 
+  # Steam silently ignores IDs after the 100th (#132)
+  %i[player_summaries player_bans].each do |name|
+    describe "##{name} with more than 100 steamids" do
+      it "takes 100 and raises ArgumentError on 101 without calling Steam" do
+        ids = Array.new(101) { |index| 76561197960265729 + index }
+        stub = stub_request(:get, /steampowered/).to_return(status: 200, body: "{}")
+
+        expect { client.public_send(name).retrieve(steamids: ids.first(100)) }.not_to raise_error
+        expect(stub).to have_been_requested.once
+        expect { client.public_send(name).retrieve(steamids: ids) }
+          .to raise_error(ArgumentError, "steamids must have at most 100 items, got 101")
+        expect(stub).to have_been_requested.once
+      end
+    end
+  end
+
   describe "#player_badges" do
     it "calls IPlayerService/GetBadges/v1" do
       stub_steam("#{web_api}/IPlayerService/GetBadges/v1/?key=test-key&steamid=76561197960435530", {
