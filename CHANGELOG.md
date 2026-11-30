@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-30
+
 ### Changed
 
 - `player_summaries` and `player_bans` raise `ArgumentError` for more than 100 `steamids`, before any request. Steam silently ignored every ID after the 100th, so those calls returned partial results; split longer lists with `each_slice(100)` (#132).
@@ -238,7 +240,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/jpechaves/steam_api/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/jpechaves/steam_api/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jpechaves/steam_api/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/jpechaves/steam_api/compare/v1.3.0...v1.4.0
