@@ -5,6 +5,8 @@ module SteamApiClient
     DEFAULT_TIMEOUT = 10
     DEFAULT_CONNECT_TIMEOUT = 5
     DEFAULT_ADAPTER = :net_http
+    DEFAULT_RETRIES = 0
+    DEFAULT_MAX_RETRY_WAIT = 30
 
     # Steam Web API token, sent on the endpoints that need one
     attr_accessor :api_token
@@ -15,12 +17,20 @@ module SteamApiClient
     # Faraday adapter used for the requests, e.g. :net_http (default) or any
     # adapter gem the app installs
     attr_accessor :adapter
+    # How many times to retry a request Steam answers with 429, 502 or 503
+    # (0, the default, never retries)
+    attr_accessor :retries
+    # The longest wait, in seconds, before a retry. Steam's Retry-After is
+    # followed when it is shorter; a longer one raises the error at once.
+    attr_accessor :max_retry_wait
 
     def initialize
       @api_token = nil
       @timeout = DEFAULT_TIMEOUT
       @connect_timeout = DEFAULT_CONNECT_TIMEOUT
       @adapter = DEFAULT_ADAPTER
+      @retries = DEFAULT_RETRIES
+      @max_retry_wait = DEFAULT_MAX_RETRY_WAIT
       @connection = nil
     end
 
@@ -35,7 +45,10 @@ module SteamApiClient
 
     # @return [Hash]
     def to_h
-      {api_token: api_token, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter}
+      {
+        api_token: api_token, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter,
+        retries: retries, max_retry_wait: max_retry_wait
+      }
     end
 
     # Keeps the token out of logs, consoles and error trackers
@@ -48,7 +61,8 @@ module SteamApiClient
     # @return [String]
     def self.inspect_settings(object)
       token = object.api_token.nil? ? "nil" : "[REDACTED]"
-      settings = "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect}"
+      settings = "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
+        "retries=#{object.retries} max_retry_wait=#{object.max_retry_wait}"
       "#<#{object.class.name} api_token=#{token} #{settings}>"
     end
   end

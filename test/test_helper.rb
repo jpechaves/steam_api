@@ -46,6 +46,14 @@ module SteamApiClient
       list.each { |item| assert_kind_of klass, item }
     end
 
+    # Records faraday-retry's waits instead of sleeping, while the block runs
+    def with_sleep_stubbed(slept)
+      Faraday::Retry::Middleware.define_method(:sleep) { |seconds| slept << seconds }
+      yield
+    ensure
+      Faraday::Retry::Middleware.send(:remove_method, :sleep)
+    end
+
     # Records the calls of object.name while the block runs, still calling the original
     def spy_on(object, name)
       calls = []

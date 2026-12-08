@@ -36,6 +36,7 @@ Gem::Specification.new do |spec|
   # HTTP client with pluggable adapters (Net::HTTP by default) and middleware.
   # See [https://rubygems.org/gems/faraday]
   spec.add_dependency "faraday", "~> 2.0"
+  spec.add_dependency "faraday-retry", "~> 2.4"
 
   # For more information and examples about making a new gem, check out our
   # guide at: https://bundler.io/guides/creating_gem.html

@@ -3,6 +3,7 @@ PATH
   specs:
     steam_api_client (1.7.0)
       faraday (~> 2.0)
+      faraday-retry (~> 2.4)
 
 GEM
   remote: https://rubygems.org/
@@ -69,6 +70,8 @@ GEM
       logger
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
+    faraday-retry (2.4.0)
+      faraday (~> 2.0)
     flay (2.14.4)
       erubi (~> 1.10)
       path_expander (~> 2.0)

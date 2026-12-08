@@ -22,7 +22,7 @@
 
 > Previously developed as `steam_api`. It is not related to the [`steam_api`](https://rubygems.org/gems/steam_api) gem on RubyGems.
 
-A Ruby gem for interacting with the [Steam Web API](https://developer.valvesoftware.com/wiki/Steam_Web_API). It returns plain Ruby objects (`Data`) with snake_case fields, such as game details, player information, and achievements, and its only dependency is Faraday.
+A Ruby gem for interacting with the [Steam Web API](https://developer.valvesoftware.com/wiki/Steam_Web_API). It returns plain Ruby objects (`Data`) with snake_case fields, such as game details, player information, and achievements, and it depends only on Faraday and its retry middleware, `faraday-retry`.
 
 ## Features
 
@@ -78,7 +78,7 @@ client.game_current_players.retrieve(appid: 440)                        # => 882
 
 Results are immutable `Data` objects with snake_case fields (or Integers, or Arrays of them). HTTP errors raise `SteamApiClient::Errors::*` classes, e.g. `HttpTooManyRequests` with `#retry_after`.
 
-**See [docs/USAGE.md](docs/USAGE.md)** for every endpoint and what it returns, configuration (timeouts, adapter, Faraday middleware, logging without leaking the key), errors and retries, and Steam's limits.
+**See [docs/USAGE.md](docs/USAGE.md)** for every endpoint and what it returns, configuration (timeouts, retries, adapter, Faraday middleware, logging without leaking the key), errors and retries, and Steam's limits.
 
 ## Development
 

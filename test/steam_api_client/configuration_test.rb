@@ -5,8 +5,8 @@ class ConfigurationTest < SteamApiClient::Test
     @config = SteamApiClient::Configuration.new
   end
 
-  def test_has_no_token_default_timeouts_and_the_net_http_adapter
-    assert_attributes @config, api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http
+  def test_has_no_token_default_timeouts_the_net_http_adapter_and_no_retries
+    assert_attributes @config, api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30
   end
 
   def test_lets_every_setting_be_changed
@@ -14,18 +14,20 @@ class ConfigurationTest < SteamApiClient::Test
     @config.timeout = 30
     @config.connect_timeout = 2
     @config.adapter = :test
+    @config.retries = 3
+    @config.max_retry_wait = 10
 
-    assert_attributes @config, api_token: "token", timeout: 30, connect_timeout: 2, adapter: :test
+    assert_attributes @config, api_token: "token", timeout: 30, connect_timeout: 2, adapter: :test, retries: 3, max_retry_wait: 10
   end
 
   def test_returns_the_settings_as_a_hash
-    assert_equal({api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http}, @config.to_h)
+    assert_equal({api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
 
   def test_keeps_the_token_out_of_inspect
     @config.api_token = "SECRET-TOKEN-123"
 
-    assert_equal "#<SteamApiClient::Configuration api_token=[REDACTED] timeout=10 connect_timeout=5 adapter=:net_http>", @config.inspect
+    assert_equal "#<SteamApiClient::Configuration api_token=[REDACTED] timeout=10 connect_timeout=5 adapter=:net_http retries=0 max_retry_wait=30>", @config.inspect
   end
 end
 
@@ -59,6 +61,8 @@ class ClientConfigurationTest < SteamApiClient::Test
     assert_equal 10, Client::DEFAULT_TIMEOUT
     assert_equal 5, Client::DEFAULT_CONNECT_TIMEOUT
     assert_equal :net_http, Client::DEFAULT_ADAPTER
+    assert_equal 0, Client::DEFAULT_RETRIES
+    assert_equal 30, Client::DEFAULT_MAX_RETRY_WAIT
   end
 
   def test_no_longer_depends_on_dry_configurable

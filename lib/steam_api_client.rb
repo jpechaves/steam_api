@@ -4,6 +4,7 @@ require "json"
 require "time"
 require "singleton"
 require "faraday"
+require "faraday/retry"
 
 require_relative "steam_api_client/version"
 require_relative "steam_api_client/configuration"
