@@ -1,0 +1,86 @@
+require "test_helper"
+
+# Real Storefront responses (packagedetails, dlcforapp, storesearch), trimmed
+# (see test/fixtures/steam/README.md)
+class StorefrontFixtureTest < SteamApiClient::Test
+  def test_packagedetails_unwraps_a_packages_data_into_package_details
+    package = parse_steam_fixture("package_details", :package_details)
+
+    assert_kind_of SteamApiClient::PackageDetails, package
+    assert_attributes package, package_id: 469, name: "The Orange Box", purchase_text: nil
+    assert package.page_content.start_with?("<p>")
+    assert package.header_image.start_with?("https://")
+    assert package.small_logo.start_with?("https://")
+    assert_includes package.apps, SteamApiClient::PackageDetails::App.new(id: 440, name: "Team Fortress 2")
+    assert_equal SteamApiClient::PackageDetails::Price.new(currency: "USD", initial: 1999, final: 1999, discount_percent: 0, individual: 1998), package.price
+    assert_equal SteamApiClient::AppDetails::Platforms.new(windows: true, mac: false, linux: true), package.platforms
+    assert_equal SteamApiClient::PackageDetails::Controller.new(full_gamepad: false), package.controller
+    assert_equal SteamApiClient::AppDetails::ReleaseDate.new(coming_soon: false, date: ""), package.release_date
+  end
+
+  def test_packagedetails_has_no_price_for_a_free_package
+    assert_attributes parse_steam_fixture("package_details_free", :package_details), package_id: 197845, price: nil, header_image: nil
+  end
+
+  def test_packagedetails_returns_nil_for_an_unavailable_package
+    assert_nil parse_steam_fixture("package_details_unavailable", :package_details)
+  end
+
+  def test_dlcforapp_parses_the_apps_dlc
+    result = parse_steam_fixture("app_dlc", :app_dlc)
+
+    assert_kind_of SteamApiClient::AppDlc, result
+    assert_equal 292030, result.app_id
+    assert result.name.start_with?("The Witcher 3")
+    assert_all_kind_of SteamApiClient::AppDlc::Dlc, result.dlc
+    assert_attributes result.dlc.last,
+      id: 1229320, controller_support: "full",
+      price_overview: SteamApiClient::AppDlc::Price.new(currency: "USD", initial: 1099, final: 1099, discount_percent: 0),
+      release_date: SteamApiClient::AppDlc::ReleaseDates.new(steam: 1581374766, mac: 1581374752, linux: 1581374752)
+    assert result.dlc.last.header_image.start_with?("https://")
+  end
+
+  def test_dlcforapp_reads_unpriced_dlc_and_unknown_release_dates_as_nil
+    dlc = parse_steam_fixture("app_dlc", :app_dlc).dlc.first
+
+    assert_nil dlc.price_overview
+    assert_attributes dlc.release_date, steam: nil, mac: nil, linux: nil
+  end
+
+  def test_dlcforapp_keeps_release_time_milliseconds_and_reads_a_missing_release_date_as_nil
+    no_date, with_millis = parse_steam_fixture("app_dlc_timestamps", :app_dlc).dlc
+
+    assert_attributes no_date, release_date: nil, controller_support: nil
+    assert_attributes with_millis.release_date, steam: 1382631650.585, mac: 1382631725
+  end
+
+  def test_dlcforapp_returns_nil_for_an_unknown_app
+    assert_nil parse_steam_fixture("app_dlc_unknown", :app_dlc)
+  end
+
+  def test_storesearch_parses_the_results
+    results = parse_steam_fixture("store_search", :store_search)
+
+    assert_all_kind_of SteamApiClient::StoreSearchResult, results
+    assert_attributes results.first,
+      id: 620, type: "app", name: "Portal 2", metascore: 95, streaming_video: false, controller_support: "full",
+      price: SteamApiClient::StoreSearchResult::Price.new(currency: "USD", initial: 999, final: 999),
+      platforms: SteamApiClient::AppDetails::Platforms.new(windows: true, mac: false, linux: true)
+  end
+
+  def test_storesearch_reads_a_free_apps_missing_price_and_steams_empty_metascore_as_nil
+    results = parse_steam_fixture("store_search", :store_search)
+
+    assert_attributes results[1], price: nil, metascore: nil
+    assert_nil results[2].metascore
+    assert_equal 99, results[2].price.final
+  end
+
+  def test_storesearch_returns_empty_when_nothing_matches
+    assert_equal [], parse_steam_fixture("store_search_no_results", :store_search)
+  end
+
+  def test_storesearch_returns_empty_when_steam_leaves_the_items_out
+    assert_equal [], SteamApiClient::Endpoints::ALL[:store_search].result({})
+  end
+end

@@ -1,0 +1,85 @@
+require "test_helper"
+
+class ConnectionTest < SteamApiClient::Test
+  URL = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v0001/?appid=440"
+
+  def setup
+    stub_request(:get, URL).to_return(status: 200, body: '{"response":{"player_count":5,"result":1}}')
+  end
+
+  # Records the URL of every request, like a logging or instrumentation middleware would
+  def recorder
+    Class.new(Faraday::Middleware) do
+      def self.urls = (@urls ||= [])
+
+      def on_request(env) = self.class.urls << env.url.to_s
+    end
+  end
+
+  def test_runs_the_block_given_to_client_new_on_the_connection
+    middleware = recorder
+    client = SteamApiClient::Client.new { |faraday| faraday.use middleware }
+
+    client.game_current_players.retrieve(appid: 440)
+
+    assert_equal [URL], middleware.urls
+  end
+
+  def test_runs_the_block_set_with_config_connection_on_every_client
+    middleware = recorder
+    SteamApiClient::Client.configure { |config| config.connection { |faraday| faraday.use middleware } }
+
+    SteamApiClient::Client.new.game_current_players.retrieve(appid: 440)
+    SteamApiClient::Client.new.game_current_players.retrieve(appid: 440)
+
+    assert_equal [URL, URL], middleware.urls
+  end
+
+  def test_runs_the_global_block_first_then_the_clients
+    calls = []
+    SteamApiClient::Client.configure { |config| config.connection { calls << :global } }
+
+    SteamApiClient::Client.new { calls << :client }.connection
+
+    assert_equal %i[global client], calls
+  end
+
+  def test_lets_the_block_replace_the_adapter_with_its_options
+    stubs = Faraday::Adapter::Test::Stubs.new do |stub|
+      stub.get("/ISteamUserStats/GetNumberOfCurrentPlayers/v0001/") { [200, {}, '{"response":{"player_count":7,"result":1}}'] }
+    end
+    client = SteamApiClient::Client.new { |faraday| faraday.adapter :test, stubs }
+
+    assert_equal 7, client.game_current_players.retrieve(appid: 440)
+    assert_equal Faraday::Adapter::Test, client.connection.builder.adapter.klass
+    stubs.verify_stubbed_calls
+  end
+
+  def test_still_uses_the_configured_adapter_when_the_block_does_not_set_one
+    client = SteamApiClient::Client.new(adapter: :test) { |faraday| faraday.headers["X-Test"] = "1" }
+
+    assert_equal Faraday::Adapter::Test, client.connection.builder.adapter.klass
+    assert_equal "1", client.connection.headers["X-Test"]
+  end
+
+  def test_supports_the_readmes_logging_recipe_which_redacts_the_api_token
+    require "logger"
+    log = StringIO.new
+    token_url = "https://api.steampowered.com/IPlayerService/GetSteamLevel/v0001/?key=SECRET-TOKEN-123&steamid=1"
+    stub_request(:get, token_url).to_return(status: 200, body: '{"response":{"player_level":1}}')
+    client = SteamApiClient::Client.new(api_token: "SECRET-TOKEN-123") do |faraday|
+      faraday.response :logger, Logger.new(log), headers: false do |logger|
+        logger.filter(/(key=)[^&\s]+/, '\1[REDACTED]')
+      end
+    end
+
+    client.player_level.retrieve(steamid: 1)
+
+    assert_includes log.string, "GetSteamLevel/v0001/?key=[REDACTED]&steamid=1"
+    refute_includes log.string, "SECRET-TOKEN-123"
+  end
+
+  def test_has_no_connection_block_by_default
+    assert_nil SteamApiClient::Client.config.connection
+  end
+end

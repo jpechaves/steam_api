@@ -22,11 +22,11 @@ group :development, :test do
   # See: [https://rubygems.org/gems/debug]
   gem "debug", "~> 1.9"
 
-  # A Ruby gem to test Ruby code.
-  # See: [https://github.com/rspec]
-  gem "rspec", "~> 3.4"
+  # Ruby's test framework.
+  # See: [https://rubygems.org/gems/minitest]
+  gem "minitest", "~> 6.1"
 
-  # Stubs HTTP requests and blocks real connections in specs.
+  # Stubs HTTP requests and blocks real connections in tests.
   # See: [https://rubygems.org/gems/webmock]
   gem "webmock", "~> 3.34"
 end

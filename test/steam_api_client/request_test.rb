@@ -1,0 +1,78 @@
+require "test_helper"
+
+class RequestTest < SteamApiClient::Test
+  URL = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123"
+
+  def endpoint = SteamApiClient::Endpoints::ALL[:player_summaries]
+
+  def build(endpoint: self.endpoint, params: {steamids: [123]}, client: SteamApiClient::Client.new(api_token: "test_api_key"))
+    SteamApiClient::Request.new(endpoint: endpoint, params: params, client: client)
+  end
+
+  def test_builds_the_full_web_api_url_as_a_string_with_the_key_first
+    assert_equal URL, build.send(:url)
+  end
+
+  def test_builds_the_storefront_url_without_the_key
+    request = build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123})
+
+    assert_equal "https://store.steampowered.com/api/appdetails/?appids=123&filters=&cc=US&l=en", request.send(:url)
+  end
+
+  def test_checks_the_params_before_anything_else
+    error = assert_raises(ArgumentError) { build(params: {}, client: SteamApiClient::Client.new) }
+    assert_equal "missing keyword: :steamids", error.message
+  end
+
+  def test_raises_missing_api_token_when_the_endpoint_needs_a_key_and_the_client_has_none
+    assert_raises(SteamApiClient::Errors::MissingApiToken) { build(client: SteamApiClient::Client.new) }
+  end
+
+  def test_run_executes_the_request_and_returns_a_checked_response
+    stub_request(:get, URL).to_return(status: 200, body: "{}")
+
+    spy_on(SteamApiClient::FailureHandler.instance, :call) do |calls|
+      response = build.run
+
+      assert_kind_of SteamApiClient::Response, response
+      assert_equal 200, response.status_code
+      assert_equal [[response]], calls
+    end
+  end
+
+  def test_run_builds_the_response_with_the_endpoint
+    stub_request(:get, URL).to_return(status: 200, body: "{}")
+
+    assert_same endpoint, build.run.send(:endpoint)
+  end
+
+  def test_run_sends_a_get_without_a_body_or_a_json_content_type
+    stub = stub_request(:get, URL).with { |req| req.body.to_s.empty? && !req.headers.key?("Content-Type") }
+
+    build.run
+
+    assert_requested stub
+  end
+
+  def test_passes_the_clients_timeouts_to_faraday_in_seconds
+    client = SteamApiClient::Client.new(api_token: "test_api_key", timeout: 1.5, connect_timeout: 0.25)
+
+    assert_equal({timeout: 1.5, open_timeout: 0.25}, build(client: client).send(:request_options))
+  end
+
+  def test_applies_the_timeouts_to_the_faraday_request
+    stub_request(:get, URL).to_return(status: 200, body: "{}")
+    client = SteamApiClient::Client.new(api_token: "test_api_key", timeout: 1.5, connect_timeout: 0.25)
+    options = nil
+    client.connection.define_singleton_method(:run_request) do |*args, &block|
+      super(*args) do |req|
+        block.call(req)
+        options = req.options
+      end
+    end
+
+    build(client: client).run
+
+    assert_attributes options, timeout: 1.5, open_timeout: 0.25
+  end
+end

@@ -1,0 +1,171 @@
+require "test_helper"
+require_relative "../../bin/_release"
+
+class ReleaseTest < SteamApiClient::Test
+  # Records every command and answers `capture` calls from a canned table
+  class FakeShell
+    attr_reader :commands
+
+    def initialize(outputs)
+      @outputs = outputs
+      @commands = []
+    end
+
+    def run(command)
+      @commands << command
+    end
+
+    def capture(command)
+      @commands << command
+      @outputs.fetch(command) { "" }
+    end
+  end
+
+  FakeRubyGems = Struct.new(:published) do
+    def published?(*) = published
+  end
+
+  HEAD = "abc123"
+  BUILD = "gem build steam_api_client.gemspec --output pkg/steam_api_client-1.2.3.gem"
+  PUSH = "gem push pkg/steam_api_client-1.2.3.gem"
+  TAG = "git tag -a v1.2.3 -m \"Release v1.2.3\""
+  PUSH_TAG = "git push origin v1.2.3"
+  CHANGELOG = "## [Unreleased]\n\n## [1.2.3] - 2026-10-23\n"
+  UNRELEASED_ENTRIES = "## [Unreleased]\n\n### Added\n\n- Something new (#200).\n\n## [1.2.3] - 2026-10-23\n"
+
+  attr_reader :shell, :output
+
+  def release(published: false, remote_tag: "", local_tag: "", status: "", changelog: CHANGELOG, answer: "y", dry_run: false)
+    @shell = FakeShell.new(
+      "git status --porcelain --untracked-files=no" => status,
+      "git rev-parse HEAD" => "#{HEAD}\n",
+      "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}" => remote_tag,
+      "git rev-parse -q --verify refs/tags/v1.2.3^{commit}" => local_tag
+    )
+    @output = StringIO.new
+    Release.new(
+      shell: shell,
+      rubygems: FakeRubyGems.new(published),
+      version: -> { "1.2.3" },
+      changelog: -> { changelog },
+      confirm: ->(_question) { answer == "y" },
+      dry_run: dry_run,
+      out: output
+    )
+  end
+
+  def assert_ran(*commands) = commands.each { |command| assert_includes shell.commands, command }
+
+  def refute_ran(*commands) = commands.each { |command| refute_includes shell.commands, command }
+
+  def test_updates_main_before_reading_the_version
+    release.call
+
+    assert_equal [
+      "git status --porcelain --untracked-files=no",
+      "git checkout main",
+      "git pull --ff-only origin main"
+    ], shell.commands.first(3)
+  end
+
+  def test_builds_pushes_the_gem_then_tags_and_pushes_the_tag_when_the_version_is_new
+    assert_equal :released, release.call
+    assert_ran BUILD, PUSH, TAG, PUSH_TAG
+    assert_operator shell.commands.index(PUSH), :<, shell.commands.index(TAG)
+  end
+
+  def test_does_nothing_when_the_version_is_already_published_and_tagged
+    assert_equal :already_released, release(published: true, remote_tag: "#{HEAD}\trefs/tags/v1.2.3\n").call
+    refute_ran BUILD, PUSH, TAG, PUSH_TAG
+    assert_includes output.string, "v1.2.3 is already released"
+  end
+
+  def test_does_nothing_when_the_version_is_released_and_main_has_moved_on_since
+    released = release(published: true, remote_tag: "tagobj\trefs/tags/v1.2.3\nolder789\trefs/tags/v1.2.3^{}\n")
+
+    assert_equal :already_released, released.call
+    refute_ran BUILD, PUSH, TAG, PUSH_TAG
+  end
+
+  def test_only_tags_after_confirmation_when_the_version_is_published_but_not_tagged
+    assert_equal :tagged, release(published: true).call
+    assert_ran TAG, PUSH_TAG
+    refute_ran BUILD, PUSH
+  end
+
+  def test_stops_without_tagging_when_the_tag_is_declined
+    assert_equal :aborted, release(published: true, answer: "n").call
+    refute_ran TAG, PUSH_TAG
+  end
+
+  def test_aborts_before_publishing_when_the_remote_annotated_tag_points_to_another_commit
+    error = assert_raises(Release::Error) { release(remote_tag: "tagobj\trefs/tags/v1.2.3\nother456\trefs/tags/v1.2.3^{}\n").call }
+
+    assert_match(/v1.2.3 already points to other456/, error.message)
+    refute_ran BUILD, PUSH
+  end
+
+  def test_publishes_the_gem_without_retagging_when_the_tag_already_exists_on_origin_for_this_commit
+    assert_equal :released, release(remote_tag: "#{HEAD}\trefs/tags/v1.2.3\n").call
+    assert_ran BUILD, PUSH
+    refute_ran TAG, PUSH_TAG
+  end
+
+  def test_pushes_the_existing_tag_when_it_exists_only_locally_on_this_commit
+    release(local_tag: "#{HEAD}\n").call
+
+    assert_ran PUSH_TAG
+    refute_ran TAG
+  end
+
+  def test_aborts_before_touching_git_when_there_are_uncommitted_changes
+    error = assert_raises(Release::Error) { release(status: " M lib/steam_api_client.rb\n").call }
+
+    assert_match(/uncommitted changes/, error.message)
+    refute_ran "git checkout main"
+  end
+
+  def test_aborts_before_publishing_when_the_changelog_has_no_section_for_the_version
+    error = assert_raises(Release::Error) { release(changelog: "## [Unreleased]\n\n## [1.2.2] - 2026-10-01\n").call }
+
+    assert_match(/CHANGELOG.md has no "## \[1.2.3\]" section/, error.message)
+    refute_ran BUILD, PUSH
+  end
+
+  def test_aborts_before_publishing_when_the_changelog_has_entries_under_unreleased
+    error = assert_raises(Release::Error) { release(changelog: UNRELEASED_ENTRIES).call }
+
+    assert_match(/entries under "## \[Unreleased\]".*aren't part of v1.2.3/, error.message)
+    refute_ran BUILD, PUSH, TAG, PUSH_TAG
+  end
+
+  def test_aborts_before_tagging_with_unreleased_entries_when_the_version_is_published_but_not_tagged
+    error = assert_raises(Release::Error) { release(changelog: UNRELEASED_ENTRIES, published: true).call }
+
+    assert_match(/entries under "## \[Unreleased\]"/, error.message)
+    refute_ran TAG, PUSH_TAG
+  end
+
+  def test_still_reports_a_released_version_as_released_with_unreleased_entries
+    released = release(changelog: UNRELEASED_ENTRIES, published: true, remote_tag: "#{HEAD}\trefs/tags/v1.2.3\n")
+
+    assert_equal :already_released, released.call
+  end
+
+  def test_releases_when_the_changelog_has_no_unreleased_section
+    assert_equal :released, release(changelog: "## [1.2.3] - 2026-10-23\n\n### Fixed\n\n- A bug (#199).\n").call
+  end
+
+  def test_dry_run_reports_the_steps_without_building_pushing_or_tagging
+    assert_equal :released, release(dry_run: true).call
+    refute_ran BUILD, PUSH, TAG, PUSH_TAG
+    [BUILD, PUSH, TAG, PUSH_TAG].each { |command| assert_includes output.string, "[dry run] #{command}" }
+  end
+
+  def test_dry_run_does_not_claim_the_version_was_released
+    release(dry_run: true).call
+
+    assert_includes output.string, "Dry run: v1.2.3 would be released."
+    refute_includes output.string, "Released v1.2.3"
+  end
+end

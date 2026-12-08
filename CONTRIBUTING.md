@@ -18,14 +18,14 @@ bin/setup     # bundle install
 bin/console   # IRB with the gem loaded
 ```
 
-Ruby 3.3 or newer. CI runs the specs on Ruby 3.3, 3.4 and 4.0.
+Ruby 3.3 or newer. CI runs the tests on Ruby 3.3, 3.4 and 4.0.
 
 ## Checks
 
 Run these before opening a pull request. CI runs all of them:
 
 ```bash
-bin/rspec                                       # specs, with SimpleCov
+bin/minitest                                    # tests, with SimpleCov
 bin/lint                                        # Standard Ruby (bin/standardrb --fix autofixes)
 bundle exec rubycritic lib --no-browser         # code quality score (CI has a minimum score)
 bundle exec bundler-audit check --update        # known advisories in Gemfile.lock
@@ -36,11 +36,11 @@ CI fails below **98% line / 95% branch** coverage of `lib/`.
 
 ## Tests
 
-- Write the spec first, see it fail, then make it pass.
-- Specs never hit the network: `WebMock.disable_net_connect!` is on, and requests are stubbed
+- Write the test first, see it fail, then make it pass.
+- Tests never hit the network: `WebMock.disable_net_connect!` is on, and requests are stubbed
   with `stub_request` using the exact URL.
-- Real Steam responses can be added to `spec/fixtures/steam/`, but **only anonymized** (see
-  [its README](spec/fixtures/steam/README.md)). Never commit an API key, a real SteamID other
+- Real Steam responses can be added to `test/fixtures/steam/`, but **only anonymized** (see
+  [its README](test/fixtures/steam/README.md)). Never commit an API key, a real SteamID other
   than Steam's documented example, or anyone's profile data.
 
 ## CHANGELOG

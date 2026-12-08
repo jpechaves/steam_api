@@ -1,0 +1,183 @@
+require "test_helper"
+
+class EndpointTest < SteamApiClient::Test
+  Endpoint = SteamApiClient::Endpoint
+  Param = Endpoint::Param
+
+  def setup
+    @endpoint = Endpoint.new(
+      :example, "IExample/GetThing/v1/",
+      returns: :integer, at: %i[response level],
+      params: {
+        steamid: Param.integer,
+        appids: Param.integer_list,
+        flag: Param.boolean(default: false),
+        relationship: Param.string(default: "all", in: %w[all friend]),
+        country_code: Param.string(as: :cc, default: "US"),
+        tags: Param.string_list(default: [])
+      }
+    )
+  end
+
+  def assert_argument_error(message, &block)
+    error = assert_raises(ArgumentError, &block)
+    message.is_a?(Regexp) ? assert_match(message, error.message) : assert_equal(message, error.message)
+  end
+
+  def test_query_converts_the_params_applying_defaults_and_renames_in_declaration_order
+    assert_equal({steamid: 1, appids: "440,570", flag: false, relationship: "all", cc: "US", tags: ""},
+      @endpoint.query(steamid: 1, appids: [440, "570"]))
+  end
+
+  def test_query_coerces_numeric_strings_to_integers
+    assert_equal({steamid: 76561197960435530, appids: "1"}, @endpoint.query(steamid: "76561197960435530", appids: ["1"]).slice(:steamid, :appids))
+  end
+
+  def test_query_joins_string_lists
+    assert_equal "basic,price_overview", @endpoint.query(steamid: 1, appids: [1], tags: %w[basic price_overview])[:tags]
+  end
+
+  def test_query_raises_like_ruby_when_required_keywords_are_missing
+    assert_argument_error("missing keyword: :steamid") { @endpoint.query(appids: [1]) }
+    assert_argument_error("missing keywords: :steamid, :appids") { @endpoint.query({}) }
+  end
+
+  def test_query_raises_like_ruby_on_unknown_keywords
+    assert_argument_error("unknown keyword: :steam_id") { @endpoint.query(steamid: 1, appids: [1], steam_id: 2) }
+  end
+
+  def test_query_raises_on_values_that_do_not_convert
+    assert_argument_error(/steamid must be an Integer, got "abc"/) { @endpoint.query(steamid: "abc", appids: [1]) }
+    assert_argument_error(/steamid must be an Integer, got nil/) { @endpoint.query(steamid: nil, appids: [1]) }
+    assert_argument_error(/steamid must be an Integer, got 1.5/) { @endpoint.query(steamid: 1.5, appids: [1]) }
+    assert_argument_error(/flag must be true or false, got "yes"/) { @endpoint.query(steamid: 1, appids: [1], flag: "yes") }
+    assert_argument_error(/relationship must be a String, got 3/) { @endpoint.query(steamid: 1, appids: [1], relationship: 3) }
+    assert_argument_error(/appids must be an Array, got 440/) { @endpoint.query(steamid: 1, appids: 440) }
+  end
+
+  def test_query_only_allows_the_listed_values
+    assert_argument_error('relationship must be one of "all", "friend", got "enemy"') do
+      @endpoint.query(steamid: 1, appids: [1], relationship: "enemy")
+    end
+  end
+
+  def test_param_rejects_unknown_types
+    assert_argument_error(/type must be one of/) { Param.new(:float) }
+  end
+
+  def test_param_is_required_without_a_default
+    assert_predicate Param.integer, :required?
+    refute_predicate Param.integer(default: nil), :required?
+  end
+
+  def test_param_limits_the_size_of_lists_with_max
+    ids = Param.integer_list(max: 3)
+
+    assert_equal "1,2,3", ids.convert(:steamids, [1, 2, 3])
+    assert_argument_error("steamids must have at most 3 items, got 4") { ids.convert(:steamids, [1, 2, 3, 4]) }
+    assert_equal "", Param.string_list(max: 1).convert(:tags, [])
+  end
+
+  def test_param_only_takes_max_for_lists
+    assert_argument_error("max is only for lists, not :integer") { Param.integer(max: 1) }
+  end
+
+  def test_key_is_needed_unless_told_otherwise
+    assert_equal true, @endpoint.key?
+    assert_equal false, Endpoint.new(:x, "I/M/v1/", returns: :integer, key: false).key?
+  end
+
+  def test_api_is_the_web_api_by_default_or_the_storefront
+    assert_equal :web, @endpoint.api
+    assert_equal :store, Endpoint.new(:x, "appdetails/", api: :store, returns: :integer).api
+  end
+
+  def test_api_rejects_other_apis
+    assert_argument_error(/api must be :web or :store/) { Endpoint.new(:x, "x/", api: :community, returns: :integer) }
+  end
+
+  def test_result_reads_the_result_at_its_path
+    assert_equal 7, @endpoint.result({response: {level: "7"}})
+  end
+
+  def test_result_is_nil_when_steam_leaves_it_out_or_sends_an_empty_object
+    assert_nil @endpoint.result({})
+    assert_nil @endpoint.result({response: {}})
+  end
+
+  def test_result_is_empty_for_lists_steam_leaves_out
+    list = Endpoint.new(:x, "I/M/v1/", returns: [:integer], at: %i[response ids])
+
+    assert_equal [], list.result({response: {}})
+    assert_equal [1, 2], list.result({response: {ids: ["1", 2]}})
+  end
+
+  def test_result_accepts_a_callable_instead_of_a_path
+    first = Endpoint.new(:x, "x/", returns: :string, at: ->(json) { json.values.first })
+
+    assert_equal "a", first.result({anything: "a"})
+  end
+
+  def test_result_raises_when_the_path_goes_through_something_that_is_not_an_object
+    error = assert_raises(SteamApiClient::Model::Error) { @endpoint.result({response: [1]}) }
+    assert_equal "expected an object at :level, got Array", error.message
+  end
+
+  def test_is_frozen
+    assert_predicate @endpoint, :frozen?
+    assert_predicate @endpoint.params, :frozen?
+    assert_predicate @endpoint.at, :frozen?
+  end
+end
+
+class EndpointsTest < SteamApiClient::Test
+  ALL = SteamApiClient::Endpoints::ALL
+
+  def test_declares_every_endpoint_the_client_exposes_by_name
+    expected = %i[
+      app_details app_dlc app_global_achievements app_list app_news app_schema featured
+      featured_categories game_current_players package_details player_achievements player_badges
+      player_bans player_followed_games player_friends player_game_stats player_level
+      player_owned_games player_recent_games player_steamid player_summaries player_wishlist
+      player_wishlist_count store_search
+    ]
+
+    assert_equal expected.sort, ALL.keys.sort
+    ALL.each { |name, endpoint| assert_equal name, endpoint.name }
+  end
+
+  def test_only_uses_the_api_key_where_steam_needs_it
+    keyless = ALL.values.reject(&:key?).map(&:name)
+    expected = %i[
+      app_details app_dlc app_global_achievements app_news featured featured_categories
+      game_current_players package_details player_followed_games player_wishlist player_wishlist_count store_search
+    ]
+
+    assert_equal expected.sort, keyless.sort
+  end
+end
+
+class RequestorTest < SteamApiClient::Test
+  def client = @client ||= SteamApiClient::Client.new(api_token: "test-key")
+
+  def test_is_what_the_client_exposes_for_every_endpoint
+    SteamApiClient::Endpoints::ALL.each do |name, endpoint|
+      requestor = client.public_send(name)
+
+      assert_kind_of SteamApiClient::Requestor, requestor
+      assert_same endpoint, requestor.endpoint
+    end
+  end
+
+  def test_keeps_one_requestor_per_endpoint_and_client
+    assert_same client.player_level, client.player_level
+  end
+
+  def test_only_takes_keyword_arguments
+    assert_raises(ArgumentError) { client.player_level.retrieve(1) }
+  end
+
+  def test_shows_its_endpoint_in_inspect_not_the_client
+    assert_equal "#<SteamApiClient::Requestor player_level IPlayerService/GetSteamLevel/v0001/>", client.player_level.inspect
+  end
+end
