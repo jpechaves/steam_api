@@ -42,7 +42,7 @@ class GemspecTest < SteamApiClient::Test
   def test_allows_compatible_updates_of_its_runtime_dependencies
     requirements = GEMSPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
 
-    assert_equal({"faraday" => "~> 2.0"}, requirements)
+    assert_equal({"faraday" => "~> 2.0", "faraday-retry" => "~> 2.4"}, requirements)
   end
 
   def test_ships_no_executables

@@ -34,6 +34,8 @@ module SteamApiClient
     DEFAULT_ADAPTER = Configuration::DEFAULT_ADAPTER
     DEFAULT_RETRIES = Configuration::DEFAULT_RETRIES
     DEFAULT_MAX_RETRY_WAIT = Configuration::DEFAULT_MAX_RETRY_WAIT
+    # Steam's answers that can succeed later: rate limited, bad gateway, unavailable
+    RETRY_STATUSES = [429, 502, 503].freeze
 
     # Built eagerly, so threads never race to create it
     @config = Configuration.new
@@ -58,7 +60,7 @@ module SteamApiClient
       end
     end
 
-    attr_writer :api_token, :timeout, :connect_timeout, :retries, :max_retry_wait
+    attr_writer :api_token, :timeout, :connect_timeout
 
     # One method per endpoint, e.g. client.player_level.retrieve(steamid: ...)
     # @see SteamApiClient::Endpoints
@@ -123,12 +125,17 @@ module SteamApiClient
       @max_retry_wait || config.max_retry_wait
     end
 
-    # The Faraday connection shared by this client's requests: the adapter, then
-    # the global 'config.connection' block, then the block given to Client.new
+    # The Faraday connection shared by this client's requests: the adapter, the
+    # retry middleware when the client has retries, then the global
+    # 'config.connection' block, then the block given to Client.new.
+    # Built on the first request, with the settings of that moment.
     # @return [Faraday::Connection]
+    # @raise [ArgumentError] on invalid retries or max_retry_wait
     def connection
       @connection ||= ::Faraday.new do |faraday|
         faraday.adapter(adapter)
+        options = retry_options
+        faraday.request(:retry, options) if options
         [config.connection, @connection_block].compact.each { |block| block.call(faraday) }
       end
     end
@@ -149,6 +156,29 @@ module SteamApiClient
 
     def storefront_endpoint
       STOREFRONT_API_ENDPOINT
+    end
+
+    private
+
+    # faraday-retry's options: retries of RETRY_STATUSES only (not timeouts),
+    # waiting Retry-After or 1s, 2s, 4s..., at most max_retry_wait. A longer
+    # Retry-After isn't waited: the error is raised at once.
+    # @return [Hash, nil] nil when the client doesn't retry
+    def retry_options
+      count = retries
+      max_wait = max_retry_wait
+      unless count.is_a?(Integer) && count >= 0
+        raise ArgumentError, "retries must be an Integer of 0 or more, got #{count.inspect}"
+      end
+      unless max_wait.is_a?(Numeric) && max_wait >= 0
+        raise ArgumentError, "max_retry_wait must be a number of seconds of 0 or more, got #{max_wait.inspect}"
+      end
+      return if count.zero?
+
+      {
+        max: count, interval: 1, backoff_factor: 2, max_interval: max_wait,
+        retry_statuses: RETRY_STATUSES, exceptions: [::Faraday::RetriableResponse]
+      }
     end
   end
 end

@@ -20,16 +20,14 @@ module SteamApiClient
       @url = build_url(query)
     end
 
-    # Sends the request, retrying Steam's transient errors when the client has retries
+    # Sends the request (the connection retries Steam's transient errors when the client has retries)
     # @return [SteamApiClient::Response] a successful response
     # @raise [SteamApiClient::Errors::ApiError, SteamApiClient::Errors::ConnectionError]
     def run
       freeze
 
-      Retrier.new(retries: client.retries, max_wait: client.max_retry_wait).call do
-        Response.new(raw_response: perform, endpoint: endpoint, request: self).tap do |response|
-          failure_handler.call(response)
-        end
+      Response.new(raw_response: perform, endpoint: endpoint, request: self).tap do |response|
+        failure_handler.call(response)
       end
     end
 

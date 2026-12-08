@@ -46,13 +46,12 @@ module SteamApiClient
       list.each { |item| assert_kind_of klass, item }
     end
 
-    # Records Kernel.sleep calls instead of sleeping, while the block runs
+    # Records faraday-retry's waits instead of sleeping, while the block runs
     def with_sleep_stubbed(slept)
-      original = Kernel.method(:sleep)
-      Kernel.define_singleton_method(:sleep) { |seconds| slept << seconds }
+      Faraday::Retry::Middleware.define_method(:sleep) { |seconds| slept << seconds }
       yield
     ensure
-      Kernel.define_singleton_method(:sleep, original)
+      Faraday::Retry::Middleware.send(:remove_method, :sleep)
     end
 
     # Records the calls of object.name while the block runs, still calling the original

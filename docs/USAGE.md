@@ -484,10 +484,12 @@ client.player_level.retrieve(steamid: 76561197960435530)
 # still failing after 2 retries → raises HttpTooManyRequests
 ```
 
-- Before each retry it waits as long as Steam's `Retry-After` header asks. Without one, it waits 1s, then 2s, 4s, and so on.
+- Retries go through Faraday's retry middleware ([faraday-retry](https://github.com/lostisland/faraday-retry)), added to the client's connection before your own middleware.
+- Before each retry it waits 1s, then 2s, 4s, and so on. When Steam's `Retry-After` header asks for longer, it waits that long instead.
 - No wait is longer than `max_retry_wait` (30s by default). When Steam asks for a longer wait than that, the error is raised at once instead of retrying too early.
 - `retries: 2` means up to 3 requests. When they all fail, the last error is raised.
 - Other errors (other 4xx and 5xx statuses, timeouts, connection failures) are never retried.
+- The settings are read when the client sends its first request, which builds its connection. To change them afterwards, create a new client.
 - The waits block the calling thread. In a web request, keep `retries` and `max_retry_wait` low, or retry from a background job.
 
 To retry other errors, or decide per call, rescue them yourself. `HttpTooManyRequests` and `HttpServiceUnavailable` expose `#retry_after`, the seconds from Steam's `Retry-After` header (`nil` when it sends none):

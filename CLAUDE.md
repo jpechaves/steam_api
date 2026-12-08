@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-`steam_api_client` is a Ruby gem wrapping the Steam Web API (`https://api.steampowered.com`) and the Storefront API (`https://store.steampowered.com/api/`). The only runtime dependency is `faraday` (Net::HTTP adapter by default, configurable with `Client.configure { |c| c.adapter = ... }`). Ruby 3.3.14 is used locally (`.ruby-version`); the gemspec requires `>= 3.3` (3.0–3.2 are end-of-life), CI tests 3.3, 3.4 and 4.0.
+`steam_api_client` is a Ruby gem wrapping the Steam Web API (`https://api.steampowered.com`) and the Storefront API (`https://store.steampowered.com/api/`). The runtime dependencies are `faraday` (Net::HTTP adapter by default, configurable with `Client.configure { |c| c.adapter = ... }`) and `faraday-retry` (opt-in retries of 429/502/503: `Client#connection` adds its middleware when `retries` > 0; tests stub its waits with `with_sleep_stubbed`). Ruby 3.3.14 is used locally (`.ruby-version`); the gemspec requires `>= 3.3` (3.0–3.2 are end-of-life), CI tests 3.3, 3.4 and 4.0.
 
 ## Commands
 

@@ -319,40 +319,6 @@ class SteamApiEndpointsTest < SteamApiClient::Test
 
   CURRENT_PLAYERS_URL = "#{WEB_API}/ISteamUserStats/GetNumberOfCurrentPlayers/v0001/?appid=440"
 
-  def test_retries_429_502_and_503_when_the_client_has_retries_waiting_retry_after_or_backing_off
-    stub = stub_request(:get, CURRENT_PLAYERS_URL)
-      .to_return(status: 429, body: "Too Many Requests", headers: {"Retry-After" => "3"})
-      .then.to_return(status: 502, body: "Bad Gateway")
-      .then.to_return(status: 503, body: "Service Unavailable")
-      .then.to_return(status: 200, body: {response: {player_count: 5, result: 1}}.to_json)
-    slept = []
-
-    result = with_sleep_stubbed(slept) do
-      SteamApiClient::Client.new(retries: 3).game_current_players.retrieve(appid: 440)
-    end
-
-    assert_equal 5, result
-    assert_equal [3, 2, 4], slept
-    assert_requested stub, times: 4
-  end
-
-  def test_does_not_retry_by_default
-    stub = stub_request(:get, CURRENT_PLAYERS_URL).to_return(status: 503, body: "Service Unavailable")
-
-    assert_raises(SteamApiClient::Errors::HttpServiceUnavailable) { client.game_current_players.retrieve(appid: 440) }
-    assert_requested stub, times: 1
-  end
-
-  def test_retries_retrieve_raw_too
-    stub_request(:get, CURRENT_PLAYERS_URL)
-      .to_return(status: 502, body: "Bad Gateway")
-      .then.to_return(status: 200, body: {response: {player_count: 5}}.to_json)
-
-    raw = with_sleep_stubbed([]) { SteamApiClient::Client.new(retries: 1).game_current_players.retrieve_raw(appid: 440) }
-
-    assert_equal({response: {player_count: 5}}, raw)
-  end
-
   def test_raises_http_timeout_when_steam_does_not_answer_in_time
     stub_request(:get, CURRENT_PLAYERS_URL).to_raise(Net::ReadTimeout)
 
