@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-08
+
 ### Added
 
 - Opt-in retries of `429`, `502` and `503` answers: `Client.new(retries: 2)` or `config.retries`. Each retry waits 1s, 2s, 4s..., or Steam's `Retry-After` when it is longer, never longer than `max_retry_wait` (30s by default). `Client#inspect` and `Configuration#to_h` include the two settings (#86).
@@ -248,7 +250,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/jpechaves/steam_api/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/jpechaves/steam_api/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/jpechaves/steam_api/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jpechaves/steam_api/compare/v1.4.0...v1.5.0
