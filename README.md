@@ -107,7 +107,7 @@ $ bin/console
 Execute all automated tests:
 
 ```bash
-$ bin/rspec
+$ bin/minitest
 ```
 
 ### Code Quality

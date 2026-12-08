@@ -1,0 +1,149 @@
+require "test_helper"
+
+class ModelTest < SteamApiClient::Test
+  Model = SteamApiClient::Model
+
+  def setup
+    @item = Model.define(name: :string, count: [:integer, optional: true])
+    @player = Model.define(
+      steam_id: [:integer, from: :steamid],
+      persona_name: [:string, from: :personaname],
+      level: [:integer, from: %i[stats level], optional: true],
+      tags: [[:string], default: []],
+      items: [[@item], optional: true],
+      best: [@item, optional: true]
+    )
+  end
+
+  def assert_model_error(message, &block)
+    error = assert_raises(Model::Error, &block)
+    assert_equal message, error.message
+  end
+
+  def test_define_builds_a_data_class_with_the_fields_as_members
+    assert_includes @player.ancestors, Data
+    assert_equal %i[steam_id persona_name level tags items best], @player.members
+  end
+
+  def test_define_keeps_the_blocks_methods
+    klass = Model.define(name: :string) do
+      define_method(:shout) { name.upcase }
+    end
+
+    assert_equal "GABEN", klass.from_json({name: "gaben"}).shout
+  end
+
+  def test_from_json_renames_steams_keys_follows_paths_and_builds_nested_models
+    player_json = {
+      steamid: "76561197960435530", personaname: "Robin", stats: {level: 9}, tags: ["a"],
+      items: [{name: "hat"}], best: {name: "cap", count: "2"}, ignored: true
+    }
+    expected = @player.new(
+      steam_id: 76561197960435530, persona_name: "Robin", level: 9, tags: ["a"],
+      items: [@item.new(name: "hat", count: nil)], best: @item.new(name: "cap", count: 2)
+    )
+
+    assert_equal expected, @player.from_json(player_json)
+  end
+
+  def test_from_json_uses_nil_or_the_default_for_optional_fields_left_out_or_null
+    assert_attributes @player.from_json({steamid: 1, personaname: "x"}), level: nil, tags: [], items: nil, best: nil
+    assert_attributes @player.from_json({steamid: 1, personaname: "x", tags: nil, stats: {}}), level: nil, tags: []
+  end
+
+  def test_from_json_lets_nil_through_required_fields
+    assert_nil @player.from_json({steamid: nil, personaname: "x"}).steam_id
+  end
+
+  def test_from_json_reads_an_empty_array_where_an_object_is_expected_as_none
+    assert_nil @player.from_json({steamid: 1, personaname: "x", best: []}).best
+  end
+
+  def test_from_json_raises_naming_the_field_when_a_required_key_is_missing
+    assert_model_error("persona_name: missing key :personaname") { @player.from_json({steamid: 1}) }
+  end
+
+  def test_from_json_raises_with_the_path_to_a_nested_invalid_value
+    assert_model_error("items: name: expected a String, got Hash") do
+      @player.from_json({steamid: 1, personaname: "x", items: [{name: "a"}, {name: {}}]})
+    end
+  end
+
+  def test_from_json_raises_when_the_json_is_not_an_object
+    assert_model_error("expected an object, got Array") { @player.from_json([1]) }
+    assert_model_error("tags: expected a list, got String") { @player.from_json({steamid: 1, personaname: "x", tags: "a"}) }
+  end
+
+  def test_from_json_never_shows_the_invalid_value_itself
+    assert_model_error("steam_id: expected an Integer, got String") { @player.from_json({steamid: "Robin Walker", personaname: "x"}) }
+  end
+
+  # Steam often sends numbers as strings, so scalars convert, but anything that
+  # can't be converted raises instead of passing through
+  def cast(type, value) = Model.cast(type, value)
+
+  def assert_cast_fails(type, value)
+    assert_raises(Model::Error, "#{type.inspect} from #{value.inspect}") { cast(type, value) }
+  end
+
+  def test_cast_converts_integers_from_numeric_strings_too
+    assert_equal [17, 17, -3], [cast(:integer, 17), cast(:integer, "17"), cast(:integer, "-3")]
+    ["seventeen", 1.5, true].each { |value| assert_cast_fails(:integer, value) }
+  end
+
+  def test_cast_converts_floats_from_integers_and_numeric_strings_too
+    assert_equal [49.6, 5.099999904632568, 3.0], [cast(:float, "49.6"), cast(:float, 5.099999904632568), cast(:float, 3)]
+    assert_kind_of Float, cast(:float, 3)
+    assert_cast_fails(:float, "n/a")
+  end
+
+  def test_cast_keeps_numbers_as_steam_sends_them_for_number
+    assert_equal [26580, 0.5, 7, 7.5], [cast(:number, 26580), cast(:number, 0.5), cast(:number, "7"), cast(:number, "7.5")]
+    assert_kind_of Integer, cast(:number, "7")
+    assert_cast_fails(:number, "x")
+  end
+
+  def test_cast_converts_numbers_to_strings
+    assert_equal %w[a 1], [cast(:string, "a"), cast(:string, 1)]
+    assert_cast_fails(:string, {name: "x"})
+  end
+
+  def test_cast_accepts_true_false_and_steams_0_1_flags_as_booleans
+    assert_equal [true, false, true, false], [cast(:boolean, true), cast(:boolean, false), cast(:boolean, 1), cast(:boolean, 0)]
+    ["yes", 2].each { |value| assert_cast_fails(:boolean, value) }
+  end
+
+  def test_cast_converts_each_element_of_a_list
+    assert_equal [1, 2], cast([:integer], ["1", 2])
+  end
+
+  def test_cast_lets_nil_through_every_type
+    [:integer, :float, :number, :string, :boolean, [:integer], @item].each { |type| assert_nil cast(type, nil) }
+  end
+
+  def test_cast_rejects_unknown_types
+    error = assert_raises(ArgumentError) { cast(:date, "x") }
+    assert_match(/unknown type :date/, error.message)
+  end
+
+  def test_to_h_converts_nested_models_and_lists_into_plain_hashes
+    built = @player.from_json({steamid: 1, personaname: "x", items: [{name: "hat"}], best: {name: "cap"}})
+
+    assert_equal(
+      {steam_id: 1, persona_name: "x", level: nil, tags: [], items: [{name: "hat", count: nil}], best: {name: "cap", count: nil}},
+      built.to_h
+    )
+  end
+
+  def test_builds_frozen_values_with_value_equality_and_pattern_matching
+    built = @item.from_json({name: "hat", count: 1})
+
+    assert_predicate built, :frozen?
+    assert_equal @item.from_json({name: "hat", count: "1"}), built
+    assert_equal({name: "hat"}, built.deconstruct_keys([:name]))
+    matched = case built
+    in {name: "hat", count: Integer} then true
+    end
+    assert_equal true, matched
+  end
+end
