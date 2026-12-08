@@ -46,6 +46,15 @@ module SteamApiClient
       list.each { |item| assert_kind_of klass, item }
     end
 
+    # Records Kernel.sleep calls instead of sleeping, while the block runs
+    def with_sleep_stubbed(slept)
+      original = Kernel.method(:sleep)
+      Kernel.define_singleton_method(:sleep) { |seconds| slept << seconds }
+      yield
+    ensure
+      Kernel.define_singleton_method(:sleep, original)
+    end
+
     # Records the calls of object.name while the block runs, still calling the original
     def spy_on(object, name)
       calls = []

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in retries of `429`, `502` and `503` answers: `Client.new(retries: 2)` or `config.retries`. Each retry waits Steam's `Retry-After`, or 1s, 2s, 4s... without one, never longer than `max_retry_wait` (30s by default). `Client#inspect` and `Configuration#to_h` include the two settings (#86).
+
 ## [1.7.0] - 2026-11-30
 
 ### Changed

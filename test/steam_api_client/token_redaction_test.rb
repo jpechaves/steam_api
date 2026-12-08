@@ -22,7 +22,7 @@ class TokenRedactionTest < SteamApiClient::Test
   end
 
   def test_client_keeps_the_other_settings_visible
-    assert_equal "#<SteamApiClient::Client api_token=[REDACTED] timeout=10 connect_timeout=5 adapter=:net_http>", client.inspect
+    assert_equal "#<SteamApiClient::Client api_token=[REDACTED] timeout=10 connect_timeout=5 adapter=:net_http retries=0 max_retry_wait=30>", client.inspect
   end
 
   def test_client_hides_a_token_set_through_client_configure

@@ -32,6 +32,8 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | `timeout` | `10` | Seconds for the whole request |
 | `connect_timeout` | `5` | Seconds to open the connection |
 | `adapter` | `:net_http` | [Faraday adapter](https://lostisland.github.io/faraday/#/adapters/index); add its gem to your Gemfile |
+| `retries` | `0` | How many times to retry a `429`, `502` or `503` answer (see [Retrying](#retrying)) |
+| `max_retry_wait` | `30` | The longest wait before a retry, in seconds |
 | `connection { \|faraday\| ... }` | none | Customizes the Faraday connection (middleware, adapter options) |
 
 Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs.
@@ -472,7 +474,23 @@ rescue SteamApiClient::Errors::ApiError, SteamApiClient::Errors::ConnectionError
 
 ### Retrying
 
-`HttpTooManyRequests` and `HttpServiceUnavailable` expose `#retry_after`, the seconds from Steam's `Retry-After` header (`nil` when it sends none). For example:
+Give the client `retries` and it retries the answers that can succeed later: `429 Too Many Requests`, `502 Bad Gateway` and `503 Service Unavailable`. It's off by default.
+
+```ruby
+client = SteamApiClient::Client.new(api_token: ENV["STEAM_API_KEY"], retries: 2)
+
+client.player_level.retrieve(steamid: 76561197960435530)
+# 429 with Retry-After: 5 → waits 5s, tries again
+# still failing after 2 retries → raises HttpTooManyRequests
+```
+
+- Before each retry it waits as long as Steam's `Retry-After` header asks. Without one, it waits 1s, then 2s, 4s, and so on.
+- No wait is longer than `max_retry_wait` (30s by default). When Steam asks for a longer wait than that, the error is raised at once instead of retrying too early.
+- `retries: 2` means up to 3 requests. When they all fail, the last error is raised.
+- Other errors (other 4xx and 5xx statuses, timeouts, connection failures) are never retried.
+- The waits block the calling thread. In a web request, keep `retries` and `max_retry_wait` low, or retry from a background job.
+
+To retry other errors, or decide per call, rescue them yourself. `HttpTooManyRequests` and `HttpServiceUnavailable` expose `#retry_after`, the seconds from Steam's `Retry-After` header (`nil` when it sends none):
 
 ```ruby
 RETRYABLE = [

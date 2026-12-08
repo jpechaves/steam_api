@@ -69,6 +69,25 @@ class ClientTest < SteamApiClient::Test
     assert_equal Faraday::Adapter::NetHttp, client.connection.builder.adapter.klass
   end
 
+  def test_retries_default_to_none_with_a_30s_cap
+    assert_attributes Client.new, retries: 0, max_retry_wait: 30
+  end
+
+  def test_retries_fall_back_to_the_configured_ones
+    Client.configure do |config|
+      config.retries = 2
+      config.max_retry_wait = 5
+    end
+
+    assert_attributes Client.new, retries: 2, max_retry_wait: 5
+  end
+
+  def test_retries_prefer_the_ones_given_to_the_instance_even_zero
+    Client.configure { |config| config.retries = 2 }
+
+    assert_attributes Client.new(retries: 0, max_retry_wait: 1), retries: 0, max_retry_wait: 1
+  end
+
   def test_base_endpoint
     assert_equal "https://api.steampowered.com", Client.new.base_endpoint
   end

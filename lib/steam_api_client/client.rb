@@ -32,6 +32,8 @@ module SteamApiClient
     DEFAULT_TIMEOUT = Configuration::DEFAULT_TIMEOUT
     DEFAULT_CONNECT_TIMEOUT = Configuration::DEFAULT_CONNECT_TIMEOUT
     DEFAULT_ADAPTER = Configuration::DEFAULT_ADAPTER
+    DEFAULT_RETRIES = Configuration::DEFAULT_RETRIES
+    DEFAULT_MAX_RETRY_WAIT = Configuration::DEFAULT_MAX_RETRY_WAIT
 
     # Built eagerly, so threads never race to create it
     @config = Configuration.new
@@ -56,7 +58,7 @@ module SteamApiClient
       end
     end
 
-    attr_writer :api_token, :timeout, :connect_timeout
+    attr_writer :api_token, :timeout, :connect_timeout, :retries, :max_retry_wait
 
     # One method per endpoint, e.g. client.player_level.retrieve(steamid: ...)
     # @see SteamApiClient::Endpoints
@@ -69,14 +71,21 @@ module SteamApiClient
     # @param [Numeric] timeout - Request timeout in seconds. Defaults to the configured value.
     # @param [Numeric] connect_timeout - Connection timeout in seconds. Defaults to the configured value.
     # @param [Symbol] adapter - Faraday adapter. Defaults to the configured value (:net_http).
+    # @param [Integer] retries - How many times to retry a 429, 502 or 503 answer. Defaults to the
+    #   configured value (0: never).
+    # @param [Numeric] max_retry_wait - The longest wait before a retry, in seconds. Defaults to the
+    #   configured value (30).
     # @yieldparam [Faraday::Connection] faraday - Customizes this client's connection (middleware,
     #   adapter options...), after the global 'config.connection' block.
     # @return [SteamApiClient::Client] - A new class instance.
-    def initialize(api_token: nil, timeout: nil, connect_timeout: nil, adapter: nil, &connection_block)
+    def initialize(api_token: nil, timeout: nil, connect_timeout: nil, adapter: nil, retries: nil, max_retry_wait: nil,
+      &connection_block)
       @api_token = api_token
       @timeout = timeout
       @connect_timeout = connect_timeout
       @adapter = adapter
+      @retries = retries
+      @max_retry_wait = max_retry_wait
       @connection_block = connection_block
 
       @requestors = Endpoints::ALL.transform_values { |endpoint| Requestor.new(self, endpoint) }
@@ -102,6 +111,16 @@ module SteamApiClient
     # @return [Symbol] the Faraday adapter used for the requests
     def adapter
       @adapter || config.adapter
+    end
+
+    # @return [Integer] how many times a 429, 502 or 503 answer is retried
+    def retries
+      @retries || config.retries
+    end
+
+    # @return [Numeric] the longest wait before a retry, in seconds
+    def max_retry_wait
+      @max_retry_wait || config.max_retry_wait
     end
 
     # The Faraday connection shared by this client's requests: the adapter, then

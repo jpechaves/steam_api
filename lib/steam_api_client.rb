@@ -21,6 +21,7 @@ require_relative "steam_api_client/errors/api_error"
 require_relative "steam_api_client/errors/connection_error"
 require_relative "steam_api_client/errors/missing_api_token"
 require_relative "steam_api_client/errors/response_parse_error"
+require_relative "steam_api_client/retrier"
 
 require_relative "steam_api_client/models/player_summary"
 require_relative "steam_api_client/models/player_ban"
