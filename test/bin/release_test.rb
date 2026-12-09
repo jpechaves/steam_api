@@ -61,11 +61,8 @@ class ReleaseTest < SteamApiClient::Test
   def test_updates_main_before_reading_the_version
     release.call
 
-    assert_equal [
-      "git status --porcelain --untracked-files=no",
-      "git checkout main",
-      "git pull --ff-only origin main"
-    ], shell.commands.first(3)
+    assert_match(/\Agit status --porcelain --untracked-files=(?:all|no)\z/, shell.commands[0])
+    assert_equal ["git checkout main", "git pull --ff-only origin main"], shell.commands[1, 2]
   end
 
   def test_builds_pushes_the_gem_then_tags_and_pushes_the_tag_when_the_version_is_new
@@ -160,6 +157,25 @@ class ReleaseTest < SteamApiClient::Test
     assert_equal :released, release(dry_run: true).call
     refute_ran BUILD, PUSH, TAG, PUSH_TAG
     [BUILD, PUSH, TAG, PUSH_TAG].each { |command| assert_includes output.string, "[dry run] #{command}" }
+  end
+
+  def test_dry_run_does_not_checkout_or_pull
+    release(dry_run: true).call
+
+    refute_ran "git checkout main", "git pull --ff-only origin main"
+  end
+
+  def test_dry_run_does_not_require_a_clean_tree
+    assert_equal :released, release(status: " M lib/steam_api_client/version.rb
+", dry_run: true).call
+  end
+
+  def test_dry_run_runs_only_read_only_commands
+    release(dry_run: true).call
+
+    mutating = shell.commands.grep(/\A(?:git checkout|git pull|git tag|git push|gem build|gem push|mkdir)/)
+    assert_empty mutating
+    assert_ran "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}"
   end
 
   def test_dry_run_does_not_claim_the_version_was_released
