@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   module Errors
     # Error class that wraps an Api request failed

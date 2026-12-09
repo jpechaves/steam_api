@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   module Model
     # One field of a model: where to read it in Steam's JSON and how to convert it

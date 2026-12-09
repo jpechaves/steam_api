@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # Class that checks an Api response and raise the correct exception
   class FailureHandler
