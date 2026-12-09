@@ -31,16 +31,22 @@ class ReleaseTest < SteamApiClient::Test
   TAG = "git tag -a v1.2.3 -m \"Release v1.2.3\""
   PUSH_TAG = "git push origin v1.2.3"
   CHANGELOG = "## [Unreleased]\n\n## [1.2.3] - 2026-10-23\n"
+  GEM_SPEC = "---\n- lib/steam_api_client.rb\n- lib/steam_api_client/version.rb\n"
+  TRACKED_FILES = "lib/steam_api_client.rb\nlib/steam_api_client/version.rb\n"
+  GEM_SPEC_COMMAND = "gem specification pkg/steam_api_client-1.2.3.gem files"
   UNRELEASED_ENTRIES = "## [Unreleased]\n\n### Added\n\n- Something new (#200).\n\n## [1.2.3] - 2026-10-23\n"
 
   attr_reader :shell, :output
 
-  def release(published: false, remote_tag: "", local_tag: "", status: "", changelog: CHANGELOG, answer: "y", dry_run: false)
+  def release(published: false, remote_tag: "", local_tag: "", status: "", changelog: CHANGELOG, answer: "y", dry_run: false,
+    gem_spec: GEM_SPEC, tracked_files: TRACKED_FILES)
     @shell = FakeShell.new(
-      "git status --porcelain --untracked-files=no" => status,
+      "git status --porcelain --untracked-files=all" => status,
       "git rev-parse HEAD" => "#{HEAD}\n",
       "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}" => remote_tag,
-      "git rev-parse -q --verify refs/tags/v1.2.3^{commit}" => local_tag
+      "git rev-parse -q --verify refs/tags/v1.2.3^{commit}" => local_tag,
+      GEM_SPEC_COMMAND => gem_spec,
+      "git ls-files" => tracked_files
     )
     @output = StringIO.new
     Release.new(
@@ -62,7 +68,7 @@ class ReleaseTest < SteamApiClient::Test
     release.call
 
     assert_equal [
-      "git status --porcelain --untracked-files=no",
+      "git status --porcelain --untracked-files=all",
       "git checkout main",
       "git pull --ff-only origin main"
     ], shell.commands.first(3)
@@ -123,6 +129,22 @@ class ReleaseTest < SteamApiClient::Test
 
     assert_match(/uncommitted changes/, error.message)
     refute_ran "git checkout main"
+  end
+
+  def test_aborts_before_touching_git_when_there_are_untracked_files
+    error = assert_raises(Release::Error) { release(status: "?? lib/steam_api_client/untracked.rb\n").call }
+
+    assert_match(/untracked files/, error.message)
+    refute_ran "git checkout main"
+  end
+
+  def test_aborts_before_pushing_when_the_gem_contains_an_untracked_file
+    error = assert_raises(Release::Error) do
+      release(gem_spec: "#{GEM_SPEC}- lib/steam_api_client/untracked.rb\n").call
+    end
+
+    assert_includes error.message, "gem contains untracked files: lib/steam_api_client/untracked.rb"
+    refute_ran PUSH, TAG, PUSH_TAG
   end
 
   def test_aborts_before_publishing_when_the_changelog_has_no_section_for_the_version

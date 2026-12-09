@@ -55,9 +55,9 @@ class Release
   attr_reader :shell, :rubygems, :version, :changelog, :confirm, :out, :tag
 
   def ensure_clean_tree!
-    return if shell.capture("git status --porcelain --untracked-files=no").strip.empty?
+    return if shell.capture("git status --porcelain --untracked-files=all").strip.empty?
 
-    raise Error, "There are uncommitted changes. Commit or stash them before releasing."
+    raise Error, "There are uncommitted changes or untracked files. Commit or stash them before releasing."
   end
 
   def ensure_changelog_entry!
@@ -102,8 +102,24 @@ class Release
 
     mutate("mkdir -p pkg")
     mutate("gem build #{GEM_NAME}.gemspec --output #{gem_file}")
+    ensure_gem_contains_only_tracked_files!(gem_file)
     # Interactive: RubyGems asks for the MFA one-time password here
     mutate("gem push #{gem_file}")
+  end
+
+  # The gemspec globs the filesystem, so a file that git does not track can
+  # still be packaged; the tag would not reproduce the published gem
+  def ensure_gem_contains_only_tracked_files!(gem_file)
+    return if @dry_run
+
+    packaged = lines_of(shell.capture("gem specification #{gem_file} files"))
+    tracked = lines_of(shell.capture("git ls-files"))
+    extra = packaged - tracked
+    raise Error, "The gem contains untracked files: #{extra.join(", ")}" unless extra.empty?
+  end
+
+  def lines_of(output)
+    output.lines.map(&:strip).reject { |line| line.empty? || line == "---" }.map { |line| line.delete_prefix("- ") }
   end
 
   def tag_release
