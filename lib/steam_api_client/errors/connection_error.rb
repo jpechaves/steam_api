@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   module Errors
     # Raised when Steam can't be reached at all (DNS failure, refused connection,

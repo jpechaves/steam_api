@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # The parts of PackageDetails, built first, then named under it below
   # (e.g. PackageDetails::App)
