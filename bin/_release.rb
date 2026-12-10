@@ -30,9 +30,11 @@ class Release
   # @return [Symbol] :released, :tagged, :already_released or :aborted
   # @raise [Release::Error] when the release can't go ahead safely
   def call
-    ensure_clean_tree!
-    shell.run("git checkout main")
-    shell.run("git pull --ff-only origin main")
+    unless @dry_run
+      ensure_clean_tree!
+      shell.run("git checkout main")
+      shell.run("git pull --ff-only origin main")
+    end
 
     @tag = "v#{version.call}"
     published = rubygems.published?(GEM_NAME, tag.delete_prefix("v"))
