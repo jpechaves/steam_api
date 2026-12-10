@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # One Steam endpoint, declared in SteamApiClient::Endpoints. Turns the keyword
   # arguments given to its requestor's #retrieve into the request's query params.

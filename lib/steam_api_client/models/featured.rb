@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # The apps featured on the store's front page, from `featured`
   # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#featured

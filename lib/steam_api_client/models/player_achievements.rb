@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # Built first, then named PlayerAchievements::Achievement below
   achievement = Model.define(

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   module Errors
     # Raised when an API response can't be read into the endpoint's result,

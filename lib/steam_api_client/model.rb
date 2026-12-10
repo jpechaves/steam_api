@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # Builds the immutable Data classes the endpoints return, from Steam's JSON:
   #

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   module Errors
     # Raised before a request is sent when the endpoint needs an API token

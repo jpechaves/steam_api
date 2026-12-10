@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # Global defaults for every Client, set with 'SteamApiClient::Client.configure'.
   # Values given to Client.new override them.

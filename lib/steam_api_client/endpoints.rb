@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # Every endpoint the client exposes, as `client.<name>.retrieve(**params)`, and
   # what it returns (see SteamApiClient::Model for the models).

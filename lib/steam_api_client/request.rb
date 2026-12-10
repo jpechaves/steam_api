@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # One call to an endpoint: builds the URL from the arguments and sends it
   # through the client's Faraday connection
