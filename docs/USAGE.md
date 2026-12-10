@@ -257,7 +257,7 @@ client.player_followed_games.retrieve(steamid: 76561198000000001) # => [400, 440
 
 The store page of an app, from Steam's unofficial [Storefront API](https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI), or `nil` when the app is unavailable (unknown, removed, or not sold in that country). No key needed.
 
-- `filters:` limits the fields, e.g. `["basic", "price_overview", "platforms"]`. Every field when empty (default). Fields left out are `nil`.
+- `filters:` limits the fields, e.g. `["basic", "price_overview", "platforms"]`. Every field when empty (default). Fields left out are `nil`, and when the filters leave nothing (`price_overview` of a free app, or an unknown filter) every field but `app_id` is `nil`.
 - `country_code:` (default `"US"`) sets the currency and the availability. `locale:` (default `"en"`) the language of the texts, e.g. `"portuguese"`.
 
 ```ruby

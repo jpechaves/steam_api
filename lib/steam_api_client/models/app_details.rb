@@ -105,15 +105,22 @@ module SteamApiClient
   ) do
     # Steam keys the response by app ID: {"570": {"success": true, "data": {...}}}.
     # Returns the data, or nil when the app is unavailable (success: false).
+    # When the filters leave nothing (e.g. price_overview of a free app, or an
+    # unknown filter), Steam sends "data": [], read as no fields.
     # The Storefront's other details endpoints (packagedetails) answer the same way.
     # @param [Hash] json
     # @param [Symbol] id_key the key the ID is added under
     # @return [Hash, nil]
+    # @raise [Model::Error] if data is neither an object nor empty
     def self.unwrap(json, id_key: :steam_appid)
       id, entry = json.first
       return unless entry.is_a?(Hash) && entry[:success]
 
-      {id_key => id.to_s}.merge(entry.fetch(:data, {}))
+      data = entry[:data]
+      data = {} if data.nil? || data == []
+      raise Model::Error, "data: expected an object, got #{data.class}" unless data.is_a?(Hash)
+
+      {id_key => id.to_s}.merge(data)
     end
   end
   parts.each { |name, model| AppDetails.const_set(name, model) }

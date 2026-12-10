@@ -26,6 +26,20 @@ class StorefrontFixtureTest < SteamApiClient::Test
     assert_nil parse_steam_fixture("package_details_unavailable", :package_details)
   end
 
+  [["empty", "[]"], ["null", "null"]].each do |label, data|
+    define_method(:"test_packagedetails_reads_#{label}_data_as_no_fields") do
+      package = parse_steam_body(%({"469": {"success": true, "data": #{data}}}), :package_details)
+
+      assert_attributes package, package_id: 469, name: nil, price: nil
+    end
+  end
+
+  def test_packagedetails_raises_a_parse_error_when_data_is_not_an_object
+    assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"469": {"success": true, "data": "x"}}), :package_details)
+    end
+  end
+
   def test_dlcforapp_parses_the_apps_dlc
     result = parse_steam_fixture("app_dlc", :app_dlc)
 

@@ -60,6 +60,30 @@ class AppDetailsFixtureTest < SteamApiClient::Test
     assert_nil parse_steam_fixture("app_details_unavailable", :app_details)
   end
 
+  # Steam's answer when the filters leave nothing, e.g. price_overview of a free app
+  def test_reads_the_empty_data_steam_sends_when_the_filters_leave_nothing_as_no_fields
+    app = parse_steam_fixture("app_details_filtered_out", :app_details)
+
+    assert_attributes app, app_id: 440, name: nil, price_overview: nil
+  end
+
+  [["null", "null"], ["missing", nil]].each do |label, data|
+    define_method(:"test_reads_#{label}_data_as_no_fields") do
+      entry = data ? %("success": true, "data": #{data}) : %("success": true)
+
+      assert_attributes parse_steam_body(%({"440": {#{entry}}}), :app_details), app_id: 440, name: nil
+    end
+  end
+
+  [["a string", %("x")], ["a list of values", "[1]"], ["a number", "1"]].each do |label, data|
+    define_method(:"test_raises_a_parse_error_when_data_is_#{label.tr(" ", "_")}") do
+      error = assert_raises(SteamApiClient::Errors::ResponseParseError) do
+        parse_steam_body(%({"440": {"success": true, "data": #{data}}}), :app_details)
+      end
+      assert_kind_of SteamApiClient::Model::Error, error.cause
+    end
+  end
+
   def test_converts_to_a_plain_hash
     hash = @app.to_h
 
