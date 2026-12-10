@@ -12,19 +12,19 @@ Gem::Specification.new do |spec|
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
     A Ruby client for the Steam Web API (player summaries, friends, owned and recent games,
     achievements, stats, levels, vanity URLs, app news, current players) and the Storefront API
-    (app details). Results come back as plain Ruby Data objects with snake_case fields, and HTTP failures as specific error classes. Its only dependency is Faraday.
+    (app details). Results come back as plain Ruby Data objects with snake_case fields, and HTTP failures as specific error classes. Its HTTP layer uses Faraday with faraday-retry.
   DESCRIPTION
   spec.homepage = "https://github.com/jpechaves/steam_api"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3"
 
   spec.metadata["homepage_uri"] = spec.homepage
-  spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["documentation_uri"] = "https://rubydoc.info/gems/steam_api_client"
   # Require MFA for every `gem push` of this gem
   spec.metadata["rubygems_mfa_required"] = "true"
+  spec.metadata["allowed_push_host"] = "https://rubygems.org"
 
   # Ship only the library code and its docs. Development files (bin/, specs,
   # Gemfile, tooling config) stay out of the packaged gem.
@@ -37,6 +37,7 @@ Gem::Specification.new do |spec|
   # See [https://rubygems.org/gems/faraday]
   spec.add_dependency "faraday", "~> 2.0"
   spec.add_dependency "faraday-retry", "~> 2.4"
+  spec.add_dependency "json", ">= 2.0"
 
   # For more information and examples about making a new gem, check out our
   # guide at: https://bundler.io/guides/creating_gem.html
