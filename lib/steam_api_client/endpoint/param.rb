@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   class Endpoint
     # A query param: checks and converts the value given to #retrieve

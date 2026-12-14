@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # What the client exposes for each endpoint, e.g. `client.player_level`
   class Requestor

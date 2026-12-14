@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # A game in a player's library, from `player_owned_games` and `player_recent_games`.
   # Playtimes are in minutes.

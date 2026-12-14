@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Every file under `lib/` enables frozen string literals, so its string literals are no longer shared mutable objects (#160).
+
 ### Fixed
 
 - `app_details` and `package_details` no longer raise a raw `TypeError` when Steam answers `"data": []` (filters that leave nothing, such as `price_overview` of a free app, or an unknown filter) or `"data": null`: the result has every field but the ID `nil`. Any other non-object `data` raises `Errors::ResponseParseError` (#144).

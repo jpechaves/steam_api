@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module SteamApiClient
   # Built first, then named under AppSchema below
   achievement = Model.define(
