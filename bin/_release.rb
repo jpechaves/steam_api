@@ -15,7 +15,8 @@ class Release
   # @param version [#call] returns the gem version (read after pulling main)
   # @param changelog [#call] returns the contents of CHANGELOG.md
   # @param confirm [#call] asks a yes/no question, returns true for yes
-  # @param dry_run [Boolean] print the build/push/tag steps instead of running them
+  # @param dry_run [Boolean] print the checkout, pull, build, push and tag steps
+  #   instead of running them; the clean-tree check still runs
   # @param out [IO]
   def initialize(shell:, rubygems:, version:, changelog:, confirm:, dry_run: false, out: $stdout)
     @shell = shell
@@ -31,8 +32,10 @@ class Release
   # @raise [Release::Error] when the release can't go ahead safely
   def call
     ensure_clean_tree!
-    shell.run("git checkout main")
-    shell.run("git pull --ff-only origin main")
+
+    # A dry run previews the current branch, so it prints the steps it skips.
+    mutate("git checkout main")
+    mutate("git pull --ff-only origin main")
 
     @tag = "v#{version.call}"
     published = rubygems.published?(GEM_NAME, tag.delete_prefix("v"))

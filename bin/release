@@ -11,12 +11,14 @@ include ScriptHelpers
 USAGE = <<~TEXT
   Usage: bin/release [--dry-run]
 
-  Updates main, then publishes the version in lib/steam_api_client/version.rb:
-    1. gem build + gem push (asks for your RubyGems MFA code)
-    2. git tag v<version> + git push origin v<version>
+  Publishes the version in lib/steam_api_client/version.rb:
+    1. git checkout main + git pull --ff-only origin main
+    2. gem build + gem push (asks for your RubyGems MFA code)
+    3. git tag v<version> + git push origin v<version>
   Steps that are already done are skipped, so releasing the same version twice does nothing.
 
-  --dry-run  print the build/push/tag steps instead of running them
+  --dry-run  print the checkout, pull, build, push and tag steps instead of
+             running them. The working tree must still be clean.
 TEXT
 
 # Runs commands for Release, printing them and aborting when one fails

@@ -184,6 +184,31 @@ class ReleaseTest < SteamApiClient::Test
     [BUILD, PUSH, TAG, PUSH_TAG].each { |command| assert_includes output.string, "[dry run] #{command}" }
   end
 
+  def test_dry_run_prints_the_checkout_and_pull_it_skips
+    release(dry_run: true).call
+
+    refute_ran "git checkout main", "git pull --ff-only origin main"
+    assert_includes output.string, "[dry run] git checkout main"
+    assert_includes output.string, "[dry run] git pull --ff-only origin main"
+  end
+
+  def test_dry_run_aborts_on_a_dirty_tree_like_a_real_run
+    error = assert_raises(Release::Error) do
+      release(status: " M lib/steam_api_client/version.rb\n", dry_run: true).call
+    end
+
+    assert_match(/uncommitted changes/, error.message)
+    refute_ran BUILD, PUSH, TAG, PUSH_TAG
+  end
+
+  def test_dry_run_runs_only_read_only_commands
+    release(dry_run: true).call
+
+    mutating = shell.commands.grep(/\A(?:git checkout|git pull|git tag|git push|gem build|gem push|mkdir)/)
+    assert_empty mutating
+    assert_ran "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}"
+  end
+
   def test_dry_run_does_not_claim_the_version_was_released
     release(dry_run: true).call
 
