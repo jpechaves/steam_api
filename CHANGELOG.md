@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `store_search` and `app_dlc` now raise `Errors::ResponseParseError` instead of `TypeError`/`NoMethodError` for malformed `items` or status payloads, and `app_dlc` accepts a numeric string status (#145).
+
 ## [1.9.0] - 2026-12-16
 
 ### Added

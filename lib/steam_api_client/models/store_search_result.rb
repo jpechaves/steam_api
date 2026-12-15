@@ -26,8 +26,19 @@ module SteamApiClient
     # The results. Steam sends "" as the metascore of apps without one.
     # @param [Hash] json
     # @return [Array<Hash>, nil]
+    # @raise [Model::Error] when the payload is not shaped like a store search
     def self.unwrap(json)
-      json[:items]&.map { |item| (item[:metascore] == "") ? item.merge(metascore: nil) : item }
+      raise Model::Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)
+
+      items = json[:items]
+      return if items.nil?
+      raise Model::Error, "expected items to be a list, got #{items.class}" unless items.is_a?(Array)
+
+      items.map do |item|
+        raise Model::Error, "expected each store search item to be an object, got #{item.class}" unless item.is_a?(Hash)
+
+        (item[:metascore] == "") ? item.merge(metascore: nil) : item
+      end
     end
   end
   StoreSearchResult.const_set(:Price, price)

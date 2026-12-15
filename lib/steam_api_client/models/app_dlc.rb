@@ -32,11 +32,20 @@ module SteamApiClient
     name: :string,
     dlc: [[parts[:Dlc]], default: []]
   ) do
-    # Steam answers {"status": 2} for an unknown app
+    # Steam answers {"status": 2} for an unknown app. A numeric string is
+    # normalized because some proxies and fixtures send status as a string.
     # @param [Hash] json
     # @return [Hash, nil] the JSON, or nil when the app is unknown
+    # @raise [Model::Error] when the status is missing or not a known value
     def self.unwrap(json)
-      json if json[:status] == 1
+      raise Model::Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)
+
+      status = json[:status]
+      status = Integer(status, exception: false) if status.is_a?(String)
+      return json if status == 1
+      return if status == 2
+
+      raise Model::Error, "unexpected app_dlc status #{status.inspect}"
     end
   end
   parts.each { |name, model| AppDlc.const_set(name, model) }
