@@ -15,3 +15,8 @@
 *.swp
 *.swo
 *~
+
+# Editor and tool state
+.DS_Store
+.idea/
+.ruby-lsp/

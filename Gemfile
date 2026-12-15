@@ -6,6 +6,9 @@ source "https://rubygems.org"
 gemspec
 
 group :development, :test do
+  # Rake task runner for the local `rake test` / `rake lint` tasks.
+  gem "rake", "~> 13.0"
+
   # Ruby's bikeshed-proof linter and formatter.
   # See: [https://rubygems.org/gems/standard]
   gem "standard", "~> 1.4"

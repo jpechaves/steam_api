@@ -5,11 +5,8 @@
 
 exclude_paths:
   - bin
-  - public
-  - spec
-  - storage
+  - test
   - tmp
-  - vendor
 
 detectors:
   # https://github.com/troessner/reek/blob/master/docs/Irresponsible-Module.md
