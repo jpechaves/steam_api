@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Opt-in retries of 429, 502 and 503 through faraday-retry (#86), end to end:
+# Opt-in retries of 429, 502, 503 and 504 through faraday-retry (#86), end to end:
 # WebMock answers each request in turn, and the waits are recorded, not slept
 class RetriesTest < SteamApiClient::Test
   Errors = SteamApiClient::Errors
@@ -23,12 +23,20 @@ class RetriesTest < SteamApiClient::Test
     with_sleep_stubbed(@waits) { SteamApiClient::Client.new(**settings).game_current_players.retrieve(appid: 440) }
   end
 
-  def test_retries_429_502_and_503_waiting_retry_after_or_backing_off
-    stub = answers(status(429, retry_after: 3), status(502), status(503), OK)
+  def test_retries_429_502_503_and_504_waiting_retry_after_or_backing_off
+    stub = answers(status(429, retry_after: 3), status(502), status(503), status(504), OK)
 
-    assert_equal 5, retrieve(retries: 3)
-    assert_equal [3, 2, 4], @waits
-    assert_requested stub, times: 4
+    assert_equal 5, retrieve(retries: 4)
+    assert_equal [3, 2, 4, 8], @waits
+    assert_requested stub, times: 5
+  end
+
+  def test_retries_a_gateway_timeout
+    stub = answers(status(504), OK)
+
+    assert_equal 5, retrieve(retries: 1)
+    assert_equal [1], @waits
+    assert_requested stub, times: 2
   end
 
   def test_backs_off_exponentially_without_retry_after
@@ -71,7 +79,7 @@ class RetriesTest < SteamApiClient::Test
   end
 
   def test_does_not_retry_other_statuses
-    {400 => Errors::HttpBadRequest, 404 => Errors::HttpNotFound, 500 => Errors::HttpInternalServerError}.each do |code, klass|
+    {400 => Errors::HttpBadRequest, 404 => Errors::HttpNotFound, 451 => Errors::HttpUnavailableForLegalReasons, 500 => Errors::HttpInternalServerError}.each do |code, klass|
       WebMock.reset!
       stub = answers(status(code), OK)
 

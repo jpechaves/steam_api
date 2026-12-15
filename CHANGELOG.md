@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `504 Gateway Timeout` now raises `Errors::HttpGatewayTimeout` and is retried when retries are enabled; `451 Unavailable For Legal Reasons` now raises `Errors::HttpUnavailableForLegalReasons` instead of a plain `ApiError` (#152).
+
 ## [1.9.0] - 2026-12-16
 
 ### Added
