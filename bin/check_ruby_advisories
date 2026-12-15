@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "optparse"
 require_relative "_script_helpers"
 require_relative "_ruby_advisories"
 
@@ -17,21 +18,22 @@ USAGE = <<~TEXT
 TEXT
 
 if __FILE__ == $0
-  if is_first_argument?("-h", "--help")
-    puts USAGE
-    exit 0
-  end
-
-  versions = ARGV.dup
   database = RubyAdvisories::DEFAULT_DATABASE
-  if (index = versions.index("--db"))
-    _, database = versions.slice!(index, 2)
-    if database.nil?
+  parser = OptionParser.new do |opts|
+    opts.on("--db PATH", "ruby-advisory-db checkout") { |path| database = path }
+    opts.on("-h", "--help", "Show this help") do
       puts USAGE
-      exit 1
+      exit 0
     end
   end
-  versions = [RUBY_VERSION] if versions.empty?
+
+  begin
+    parser.parse!(ARGV)
+  rescue OptionParser::ParseError => error
+    abort_with_message("❌ #{error.message}\n\n#{USAGE}")
+  end
+
+  versions = ARGV.empty? ? [RUBY_VERSION] : ARGV.dup
 
   begin
     advisories = RubyAdvisories.load(database)
@@ -39,7 +41,12 @@ if __FILE__ == $0
     abort_with_message("❌ #{error.message}")
   end
 
-  affected = versions.to_h { |version| [version, RubyAdvisories.affecting(version, advisories)] }
+  begin
+    affected = versions.to_h { |version| [version, RubyAdvisories.affecting(version, advisories)] }
+  rescue ArgumentError => error
+    abort_with_message("❌ #{error.message}")
+  end
+
   affected.each do |version, found|
     if found.empty?
       print_message("✅ Ruby #{version}: no known advisories.")

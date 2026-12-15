@@ -49,5 +49,7 @@ module RubyAdvisories
   def affecting(version, advisories)
     parsed = Gem::Version.new(version)
     advisories.select { |advisory| advisory.affects?(parsed) }
+  rescue ArgumentError
+    raise ArgumentError, "Invalid Ruby version: #{version.inspect}"
   end
 end

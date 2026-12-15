@@ -2,12 +2,28 @@
 # frozen_string_literal: true
 
 require_relative "_script_helpers"
+require_relative "_setup"
 
 include ScriptHelpers
 
 if __FILE__ == $0
+  root = File.expand_path("..", __dir__)
   print_message "📦 Installing Ruby gems via bundler..."
-  execute("gem install bundler") unless has_executable?("bundle")
-  execute("bundle check || bundle install")
+
+  plan = Setup.plan(
+    root: root,
+    current_ruby: RUBY_VERSION,
+    has_bundle: has_executable?("bundle"),
+    bundler_installed: ->(version) {
+      Gem::Specification.find_all_by_name("bundler").any? { |spec| spec.version == Gem::Version.new(version) }
+    }
+  )
+  print_message plan.warning if plan.warning
+  execute(plan.install) if plan.install
+
+  Dir.chdir(root) do
+    execute(plan.install_bundle) unless succeed?(plan.check)
+  end
+
   print_message "✅ Setup completed successfully!"
 end
