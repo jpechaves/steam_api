@@ -17,7 +17,7 @@ bin/minitest test/steam_api_client/request_test.rb:42  # single test by line
 bin/minitest -n /pattern/                    # tests whose name matches
 bin/lint                                     # standardrb --no-fix (target ruby_version 3.3)
 bin/standardrb --fix                         # autofix style
-bundle exec rubycritic lib --no-browser      # Flay/Flog/Reek analysis (report in tmp/rubycritic; Reek reads .reek.yml)
+bundle exec rubycritic lib --no-browser --minimum-score 93.5  # Flay/Flog/Reek analysis (report in tmp/rubycritic; Reek reads .reek.yml)
 bundle exec bundler-audit check --update     # known advisories in Gemfile.lock
 bin/check_ruby_advisories [VERSION...]       # known advisories for the Ruby itself (running Ruby by default; bundler-audit doesn't check it)
 bin/bump patch|minor|major [--date Y-M-D]    # release PR prep: bump version.rb + Gemfile.lock, move [Unreleased] under the new version
@@ -26,9 +26,13 @@ bin/release [--dry-run]                      # publish the gemspec version to Ru
 
 CI (`.github/workflows/ci.yml`) runs three jobs: `lint` (standardrb), `analysis` (RubyCritic with a `--minimum-score` gate; raise it when the score improves) and `test` (Minitest matrix). `.github/workflows/audit.yml` runs bundler-audit and `bin/check_ruby_advisories` (each CI Ruby series plus `.ruby-version`) on push, PRs and weekly; when a Ruby advisory fails it, bump `.ruby-version`/`.tool-versions` to the patched release. `.github/workflows/release.yml` creates the GitHub Release when `bin/release` pushes a `v*` tag (or by hand: `gh workflow run release.yml -f tag=vX.Y.Z`): the CHANGELOG section via `bin/release_notes`, then GitHub's generated PR list (`.github/release.yml` leaves out PRs labelled `release`, so label release PRs). Yanked versions get no release. `.github/workflows/changelog.yml` runs `bin/check_changelog`: PRs that touch `lib/` or the gemspec must update `CHANGELOG.md` unless labelled `skip-changelog` (check locally with `bin/check_changelog origin/main`).
 
-SimpleCov runs automatically with the tests and measures `lib/` only (line + branch coverage; CI fails below 98% line / 95% branch, local runs don't). Tests never hit the network: `test/test_helper.rb` calls `WebMock.disable_net_connect!`, and requests are stubbed with `stub_request` (exact URL). Real, anonymized Steam responses live in `test/fixtures/steam/` and run through the pipeline with `parse_steam_fixture` (`test/support/steam_fixtures.rb`). Test classes inherit `SteamApiClient::Test` (in `test_helper.rb`), which adds `assert_attributes(object, **readers)`, `assert_all_kind_of` and `spy_on(object, :method) { |calls| }` (records calls, still runs the original).md`, grouped as Added / Changed / Fixed / Security, with the issue number. CI-, `bin/`- and test-only changes get no entry.
+SimpleCov runs automatically with the tests and measures `lib/` only (line + branch coverage; CI fails below 98% line / 95% branch, local runs don't). Tests never hit the network: `test/test_helper.rb` calls `WebMock.disable_net_connect!`, and requests are stubbed with `stub_request` (exact URL). Real, anonymized Steam responses live in `test/fixtures/steam/` and run through the pipeline with `parse_steam_fixture` (`test/support/steam_fixtures.rb`). Test classes inherit `SteamApiClient::Test` (in `test_helper.rb`), which adds `assert_attributes(object, **readers)`, `assert_all_kind_of` and `spy_on(object, :method) { |calls| }` (records calls, still runs the original).
+
+## CHANGELOG
+
+- User-visible changes (anything under `lib/` or the gemspec) add a line under `## [Unreleased]` in `CHANGELOG.md`, grouped as Added / Changed / Fixed / Security, with the issue number. CI-, `bin/`- and test-only changes get no entry.
 - PRs never bump the version. A release is its own issue and PR: run `bin/bump patch|minor|major` on a release branch, commit, merge, then run `bin/release` from an up-to-date `main`.
-- `bin/` scripts keep their logic in `bin/_*.rb` (`Release`, `Bump`, `ReleaseNotes`, `RubyAdvisories`) so it can be tested from `test/bin/` without running git or touching RubyGems.
+- `bin/` scripts keep their logic in `bin/_*.rb` (`Release`, `Bump`, `ReleaseNotes`, `RubyAdvisories`, `ChangelogCheck`, `ScriptHelpers`) so it can be tested from `test/bin/` without running git or touching RubyGems.
 
 ## Architecture
 
@@ -48,7 +52,7 @@ Pipeline: `client.<name>.retrieve(**params)` → `SteamApiClient::Request` (`End
 
 ### Gotchas
 
-- `Client.new` takes a keyword arg: `SteamApiClient::Client.new(api_token: "...")` (the README's positional example is outdated).
+- `Client.new` takes a keyword arg: `SteamApiClient::Client.new(api_token: "...")`.
 - `Client#api_token` returns the instance token, falling back to the class-level `Client.configure` value. The settings are global (a plain `SteamApiClient::Configuration`); `SteamApiClient::Test#teardown` calls `Client.reset_config!` after every test, so tests can call `configure` freely.
 - ActiveSupport is not a dependency — don't use `as_json`, `deep_symbolize_keys`, etc. Models' `#to_h` already returns a recursive, symbol-keyed hash.
 - SimpleCov loads stdlib gems (e.g. `json`) during tests, which can mask missing requires in `lib/steam_api_client.rb`. Check with `bundle exec ruby -Ilib -e 'require "steam_api_client"; ...'` outside the test suite.
