@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `Model.fields` exposes each model's fields for introspection, and models serialize with `to_json`/`as_json`; `inspect` is bounded so long HTML descriptions stay readable (#192).
+
+### Changed
+
+- `docs/USAGE.md` lists every endpoint in the TOC and every model field, checked by a docs test; the README feature list and links are refreshed (#192).
+
 ## [1.9.0] - 2026-12-16
 
 ### Added

@@ -135,6 +135,46 @@ class ModelTest < SteamApiClient::Test
     )
   end
 
+  def test_fields_are_public_and_frozen
+    assert_equal %i[steam_id persona_name level tags items best], @player.fields.keys
+    assert_predicate @player.fields, :frozen?
+    assert_equal @item, @player.fields[:best].type
+  end
+
+  def test_serializes_as_json_from_to_h
+    built = @player.from_json({steamid: 1, personaname: "x", items: [{name: "hat"}], best: {name: "cap"}})
+
+    assert_equal built.to_h, built.as_json
+    assert_equal built.to_h.to_json, built.to_json
+    assert_equal built.to_h.to_json, JSON.generate(built)
+  end
+
+  def test_inspect_is_bounded
+    built = @item.from_json({name: "x" * 5000, count: 1})
+
+    assert_operator built.inspect.length, :<=, SteamApiClient::Model::INSPECT_LIMIT
+    assert_includes built.inspect, "name="
+    assert_includes built.inspect, "..."
+  end
+
+  def test_to_s_uses_the_bounded_inspect_output
+    built = @item.from_json({name: "x" * 5000, count: 1})
+
+    assert_equal built.inspect, built.to_s
+    assert_equal built.inspect, "#{built}"
+    assert_operator built.to_s.length, :<=, SteamApiClient::Model::INSPECT_LIMIT
+  end
+
+  def test_inspect_shortens_long_lists_and_caps_the_whole_output
+    tags = Model.define(tags: [[:string], default: []])
+    assert_includes tags.from_json({tags: %w[a b c d e f]}).inspect, "..."
+
+    many = Model.define(**Array.new(100) { |index| [:"field_#{index}", :string] }.to_h)
+    built = many.from_json(Array.new(100) { |index| [:"field_#{index}", "x"] }.to_h)
+    assert_operator built.inspect.length, :<=, SteamApiClient::Model::INSPECT_LIMIT
+    assert built.inspect.end_with?("...")
+  end
+
   def test_builds_frozen_values_with_value_equality_and_pattern_matching
     built = @item.from_json({name: "hat", count: 1})
 

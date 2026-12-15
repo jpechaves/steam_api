@@ -3,11 +3,13 @@
 - [Configuration](#configuration)
 - [Calling an endpoint](#calling-an-endpoint)
 - [Endpoints](#endpoints)
-  - [Players](#players): [`player_summaries`](#player_summaries), [`player_steamid`](#player_steamid), [`player_friends`](#player_friends), [`player_level`](#player_level), [`player_owned_games`](#player_owned_games), [`player_recent_games`](#player_recent_games), [`player_achievements`](#player_achievements), [`player_game_stats`](#player_game_stats)
-  - [Apps](#apps): [`app_details`](#app_details), [`app_news`](#app_news), [`app_global_achievements`](#app_global_achievements), [`game_current_players`](#game_current_players)
+  - [Players](#players): [`player_summaries`](#player_summaries), [`player_steamid`](#player_steamid), [`player_friends`](#player_friends), [`player_level`](#player_level), [`player_owned_games`](#player_owned_games), [`player_recent_games`](#player_recent_games), [`player_achievements`](#player_achievements), [`player_game_stats`](#player_game_stats), [`player_bans`](#player_bans), [`player_badges`](#player_badges), [`player_wishlist`](#player_wishlist), [`player_wishlist_count`](#player_wishlist_count), [`player_followed_games`](#player_followed_games)
+  - [Apps](#apps): [`app_details`](#app_details), [`package_details`](#package_details), [`app_dlc`](#app_dlc), [`store_search`](#store_search), [`featured`](#featured), [`featured_categories`](#featured_categories), [`app_list`](#app_list), [`app_news`](#app_news), [`app_global_achievements`](#app_global_achievements), [`app_schema`](#app_schema), [`game_current_players`](#game_current_players)
 - [Results](#results)
 - [Errors](#errors)
+  - [Retrying](#retrying)
 - [Limits and caveats](#limits-and-caveats)
+- [Model fields](#model-fields)
 
 The values in the examples are real-shaped, but illustrative: Steam's data changes all the time.
 
@@ -479,7 +481,9 @@ Results are immutable [`Data`](https://docs.ruby-lang.org/en/3.3/Data.html) obje
   end
   ```
 
-- `#to_h` returns a plain Hash, nested parts included (e.g. to serialize as JSON).
+- `#to_h` returns a plain Hash, nested parts included. `#to_json` and `#as_json` use the same shape, so `JSON.generate(model)` works.
+- `#inspect` shortens long strings and lists, so a model with full HTML descriptions stays readable in a console or log.
+- `Model.fields` exposes each model's fields for introspection; the [Model fields](#model-fields) section lists the same fields and the docs test checks that they stay in sync.
 - Lists Steam leaves out are `[]`. Data that isn't visible (private profiles, unavailable apps, unmatched vanity URLs) is `nil`.
 
 ## Errors
@@ -566,3 +570,211 @@ Don't retry other 4xx errors: they won't succeed on their own.
 - **Private profiles.** What a player hides depends on their privacy settings. Depending on the endpoint, Steam answers with an error (`player_achievements`: 403, `player_game_stats`: 400, `player_friends`: 401) or with empty data, which the gem returns as `nil` or `[]` (`player_owned_games`, `player_recent_games`, `player_level`, `player_badges`, `player_wishlist`, `player_wishlist_count`, `player_followed_games`). Steam answers the same way for an empty wishlist, so the wishlist endpoints can't tell the two apart. `player_summaries` still returns the public part of the profile.
 - **The key is in the URL.** Steam requires `?key=...` in the query string. Treat logs of request URLs as secrets (see [Configuration](#configuration)), and [rotate your key](https://steamcommunity.com/dev/apikey) if it leaks.
 - **SteamIDs are 64 bit Integers** (e.g. `76561197960435530`). Use `player_steamid` to get one from a vanity URL.
+
+## Model fields
+
+The lists below match `Model.fields`; the docs test checks that every endpoint and field stays listed.
+
+#### `SteamApiClient::AppDetails`
+
+`app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements`, `mac_requirements`, `linux_requirements`, `developers`, `publishers`, `price_overview`, `packages`, `package_groups`, `platforms`, `metacritic`, `categories`, `genres`, `screenshots`, `movies`, `recommendations`, `achievements`, `release_date`, `support_info`, `background`, `background_raw`, `content_descriptors`
+
+#### `SteamApiClient::AppDetails::Achievements`
+
+`total`, `highlighted`
+
+#### `SteamApiClient::AppDetails::Category`
+
+`id`, `description`
+
+#### `SteamApiClient::AppDetails::ContentDescriptors`
+
+`ids`, `notes`
+
+#### `SteamApiClient::AppDetails::Genre`
+
+`id`, `description`
+
+#### `SteamApiClient::AppDetails::HighlightedAchievement`
+
+`name`, `path`
+
+#### `SteamApiClient::AppDetails::Metacritic`
+
+`score`, `url`
+
+#### `SteamApiClient::AppDetails::Movie`
+
+`id`, `name`, `thumbnail`, `dash_av1`, `dash_h264`, `hls_h264`, `highlight`
+
+#### `SteamApiClient::AppDetails::Package`
+
+`package_id`, `percent_savings_text`, `percent_savings`, `option_text`, `option_description`, `can_get_free_license`, `is_free_license`, `price_in_cents_with_discount`
+
+#### `SteamApiClient::AppDetails::PackageGroup`
+
+`name`, `title`, `description`, `selection_text`, `save_text`, `display_type`, `is_recurring_subscription`, `subs`
+
+#### `SteamApiClient::Platforms`
+
+`windows`, `mac`, `linux`
+
+#### `SteamApiClient::AppDetails::Price`
+
+`currency`, `initial`, `final`, `discount_percent`, `initial_formatted`, `final_formatted`
+
+#### `SteamApiClient::ReleaseDate`
+
+`coming_soon`, `date`
+
+#### `SteamApiClient::AppDetails::Requirements`
+
+`minimum`, `recommended`
+
+#### `SteamApiClient::AppDetails::Screenshot`
+
+`id`, `path_thumbnail`, `path_full`
+
+#### `SteamApiClient::AppDetails::SupportInfo`
+
+`url`, `email`
+
+#### `SteamApiClient::AppDlc`
+
+`app_id`, `name`, `dlc`
+
+#### `SteamApiClient::AppDlc::Dlc`
+
+`id`, `name`, `header_image`, `price_overview`, `platforms`, `release_date`, `controller_support`
+
+#### `SteamApiClient::AppDlc::Price`
+
+`currency`, `initial`, `final`, `discount_percent`
+
+#### `SteamApiClient::AppDlc::ReleaseDates`
+
+`steam`, `mac`, `linux`
+
+#### `SteamApiClient::AppList`
+
+`apps`, `have_more_results`, `last_app_id`
+
+#### `SteamApiClient::AppList::App`
+
+`app_id`, `name`, `last_modified`, `price_change_number`
+
+#### `SteamApiClient::AppSchema`
+
+`game_name`, `game_version`, `achievements`, `stats`
+
+#### `SteamApiClient::AppSchema::Achievement`
+
+`name`, `display_name`, `description`, `hidden`, `icon`, `icon_gray`, `default_value`
+
+#### `SteamApiClient::AppSchema::Stat`
+
+`name`, `display_name`, `default_value`
+
+#### `SteamApiClient::Featured`
+
+`large_capsules`, `featured_win`, `featured_mac`, `featured_linux`, `layout`
+
+#### `SteamApiClient::FeaturedCategories`
+
+`specials`, `coming_soon`, `top_sellers`, `new_releases`
+
+#### `SteamApiClient::FeaturedCategories::Category`
+
+`id`, `name`, `items`
+
+#### `SteamApiClient::FeaturedItem`
+
+`id`, `type`, `name`, `discounted`, `discount_percent`, `original_price`, `final_price`, `currency`, `discount_expiration`, `large_capsule_image`, `small_capsule_image`, `header_image`, `windows_available`, `mac_available`, `linux_available`, `streaming_video_available`, `controller_support`
+
+#### `SteamApiClient::Friend`
+
+`steam_id`, `relationship`, `friend_since`
+
+#### `SteamApiClient::Game`
+
+`app_id`, `name`, `img_icon_url`, `playtime_forever`, `playtime_2weeks`, `has_community_visible_stats`, `has_leaderboards`, `content_descriptor_ids`, `playtime_windows_forever`, `playtime_mac_forever`, `playtime_linux_forever`, `rtime_last_played`
+
+#### `SteamApiClient::GlobalAchievement`
+
+`name`, `percent`
+
+#### `SteamApiClient::NewsItem`
+
+`gid`, `title`, `url`, `is_external_url`, `author`, `contents`, `feed_label`, `date`, `feed_name`, `feed_type`, `app_id`, `tags`
+
+#### `SteamApiClient::OwnedGames`
+
+`game_count`, `games`
+
+#### `SteamApiClient::PackageDetails`
+
+`package_id`, `name`, `page_content`, `purchase_text`, `page_image`, `header_image`, `small_logo`, `apps`, `price`, `platforms`, `controller`, `release_date`
+
+#### `SteamApiClient::PackageDetails::App`
+
+`id`, `name`
+
+#### `SteamApiClient::PackageDetails::Controller`
+
+`full_gamepad`
+
+#### `SteamApiClient::PackageDetails::Price`
+
+`currency`, `initial`, `final`, `discount_percent`, `individual`
+
+#### `SteamApiClient::PlayerAchievements`
+
+`steam_id`, `game_name`, `achievements`
+
+#### `SteamApiClient::PlayerAchievements::Achievement`
+
+`api_name`, `achieved`, `unlock_time`
+
+#### `SteamApiClient::PlayerBadges`
+
+`player_level`, `player_xp`, `player_xp_needed_current_level`, `player_xp_needed_to_level_up`, `badges`
+
+#### `SteamApiClient::PlayerBadges::Badge`
+
+`badge_id`, `level`, `completion_time`, `xp`, `scarcity`, `app_id`, `community_item_id`, `border_color`
+
+#### `SteamApiClient::PlayerBan`
+
+`steam_id`, `community_banned`, `vac_banned`, `number_of_vac_bans`, `days_since_last_ban`, `number_of_game_bans`, `economy_ban`
+
+#### `SteamApiClient::PlayerGameStats`
+
+`steam_id`, `game_name`, `stats`, `achievements`
+
+#### `SteamApiClient::PlayerGameStats::Achievement`
+
+`name`, `achieved`
+
+#### `SteamApiClient::PlayerGameStats::Stat`
+
+`name`, `value`
+
+#### `SteamApiClient::PlayerSummary`
+
+`steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`
+
+#### `SteamApiClient::RecentGames`
+
+`total_count`, `games`
+
+#### `SteamApiClient::StoreSearchResult`
+
+`id`, `type`, `name`, `price`, `tiny_image`, `metascore`, `platforms`, `streaming_video`, `controller_support`
+
+#### `SteamApiClient::StoreSearchResult::Price`
+
+`currency`, `initial`, `final`
+
+#### `SteamApiClient::WishlistItem`
+
+`app_id`, `priority`, `date_added`
