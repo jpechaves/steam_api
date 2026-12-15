@@ -52,6 +52,8 @@ client = SteamApiClient::Client.new do |faraday|
 end
 ```
 
+Faraday middleware that parses JSON is supported: `faraday.response :json` leaves a Hash body, and the gem reads it without re-parsing. If middleware raises `Faraday::ParsingError`, it passes through before the gem wraps the response; rescue it or configure the middleware.
+
 > **Logging:** Steam only accepts the key in the query string, so a logger that prints request URLs prints your key. The gem keeps it out of its own `inspect` output (`api_token=[REDACTED]`), but a logging middleware needs a filter:
 >
 > ```ruby

@@ -28,6 +28,18 @@ class RequestTest < SteamApiClient::Test
     assert_raises(SteamApiClient::Errors::MissingApiToken) { build(client: SteamApiClient::Client.new) }
   end
 
+  def test_run_accepts_a_body_parsed_by_faraday_json_middleware
+    url = "https://api.steampowered.com/IPlayerService/GetSteamLevel/v0001/?key=test_api_key&steamid=123"
+    stub_request(:get, url).to_return(
+      status: 200,
+      body: '{"response":{"player_level":9}}',
+      headers: {"Content-Type" => "application/json"}
+    )
+    client = SteamApiClient::Client.new(api_token: "test_api_key") { |faraday| faraday.response :json }
+
+    assert_equal 9, client.player_level.retrieve(steamid: 123)
+  end
+
   def test_run_executes_the_request_and_returns_a_checked_response
     stub_request(:get, URL).to_return(status: 200, body: "{}")
 
