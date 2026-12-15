@@ -5,6 +5,9 @@ module SteamApiClient
     # Error class that wraps an Api request failed
     #
     class ApiError < ::StandardError
+      BODY_LIMIT = 512
+      TRUNCATION_MARKER = "... (truncated)"
+
       # Initializes a request API custom error
       # @param [SteamApiClient::Response, nil] response Http response wrapper, nil when
       #   the request failed without one (e.g. it timed out)
@@ -24,10 +27,9 @@ module SteamApiClient
       attr_accessor :http_status_code, :response
 
       def build_description_message
-        <<~MESSAGE.split.join(" ")
-          A request failed with the following status code: #{http_status_code}
-          and body: #{response.body}
-        MESSAGE
+        body = response&.body.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?")
+        body = "#{body[0, BODY_LIMIT - TRUNCATION_MARKER.length]}#{TRUNCATION_MARKER}" if body.length > BODY_LIMIT
+        "A request failed with the following status code: #{http_status_code} and body: #{body}".split.join(" ")
       end
     end
 
