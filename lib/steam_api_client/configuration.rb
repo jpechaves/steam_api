@@ -45,10 +45,16 @@ module SteamApiClient
       block ? @connection = block : @connection
     end
 
+    # Tells whether a usable API token is configured
+    # @return [Boolean]
+    def token?
+      !api_token.to_s.empty?
+    end
+
     # @return [Hash]
     def to_h
       {
-        api_token: api_token, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter,
+        api_token: token? ? "[REDACTED]" : nil, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter,
         retries: retries, max_retry_wait: max_retry_wait
       }
     end
