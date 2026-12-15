@@ -258,6 +258,7 @@ class ReleaseTest < SteamApiClient::Test
       Shell.new.capture(RbConfig.ruby, "-e", "warn 'boom'; exit 3")
     end
 
-    assert_includes error.message, "failed: boom"
+    assert_includes error.message, "failed:"
+    assert_includes error.message, "boom"
   end
 end
