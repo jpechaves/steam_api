@@ -72,4 +72,10 @@ class RubyAdvisoriesTest < SteamApiClient::Test
     error = assert_raises(ArgumentError) { RubyAdvisories.load(File.join(@database, "missing")) }
     assert_match(/No Ruby advisories in .*bundler-audit update/, error.message)
   end
+
+  def test_rejects_an_invalid_version_with_a_clear_message
+    error = assert_raises(ArgumentError) { affecting("bogus") }
+
+    assert_equal 'Invalid Ruby version: "bogus"', error.message
+  end
 end

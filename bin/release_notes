@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "optparse"
 require_relative "_script_helpers"
 require_relative "_release_notes"
 
@@ -18,25 +19,34 @@ USAGE = <<~TEXT
 TEXT
 
 if __FILE__ == $0
-  if is_first_argument?("-h", "--help")
-    puts USAGE
-    exit 0
-  end
-
-  tag, *options = ARGV
-  options = {"--changelog" => "CHANGELOG.md"}.merge(options.each_slice(2).to_h)
-  repo, notes_file, changelog = options.values_at("--repo", "--notes-file", "--changelog")
-  if tag.nil? || repo.nil? || notes_file.nil? || options.size != 3
-    puts USAGE
-    exit 1
+  options = {changelog: "CHANGELOG.md"}
+  parser = OptionParser.new do |opts|
+    opts.on("--repo OWNER/NAME", "GitHub repository (required)") { |value| options[:repo] = value }
+    opts.on("--notes-file PATH", "File to write the notes to (required)") { |value| options[:notes_file] = value }
+    opts.on("--changelog PATH", "Changelog file (default: CHANGELOG.md)") { |value| options[:changelog] = value }
+    opts.on("-h", "--help", "Show this help") do
+      puts USAGE
+      exit 0
+    end
   end
 
   begin
-    result = ReleaseNotes.call(changelog: File.read(changelog), tag: tag, repo: repo)
+    parser.parse!(ARGV)
+  rescue OptionParser::ParseError => error
+    abort_with_message("❌ #{error.message}\n\n#{USAGE}")
+  end
+
+  tag = ARGV.first
+  if tag.nil? || ARGV.size > 1 || options[:repo].nil? || options[:notes_file].nil?
+    abort_with_message("❌ Missing or extra arguments.\n\n#{USAGE}")
+  end
+
+  begin
+    result = ReleaseNotes.call(changelog: File.read(options[:changelog]), tag: tag, repo: options[:repo])
   rescue ReleaseNotes::Error => error
     abort_with_message("❌ #{error.message}")
   end
 
-  File.write(notes_file, "#{result.notes}\n")
+  File.write(options[:notes_file], "#{result.notes}\n")
   puts "previous_tag=#{result.previous_tag}"
 end
