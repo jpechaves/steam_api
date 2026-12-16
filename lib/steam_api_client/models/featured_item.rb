@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module SteamApiClient
   # An app on the store's front page, from `featured` and `featured_categories`.
   # Every field but the ID is nil when Steam leaves it out.

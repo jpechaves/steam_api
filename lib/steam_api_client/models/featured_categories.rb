@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "base"
+require_relative "featured_item"
+
 module SteamApiClient
   # Built first, then named FeaturedCategories::Category below
   category = Model.define(

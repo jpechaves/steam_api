@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module SteamApiClient
   # Built first, then named PlayerBadges::Badge below
   badge = Model.define(

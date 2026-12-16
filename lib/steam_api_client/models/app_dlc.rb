@@ -1,15 +1,12 @@
 # frozen_string_literal: true
 
+require_relative "base"
+require_relative "shared"
+
 module SteamApiClient
   # The parts of AppDlc, built first, then named under it below (e.g. AppDlc::Dlc)
   parts = {
-    Price: Model.define(
-      currency: :string,
-      # In cents
-      initial: :integer,
-      final: :integer,
-      discount_percent: :integer
-    ),
+    Price: Price.define(:discount_percent),
     # Unix times, per platform. Steam sometimes adds milliseconds, which makes them Floats.
     ReleaseDates: Model.define(
       steam: [:number, optional: true],
@@ -23,7 +20,7 @@ module SteamApiClient
     header_image: [:string, optional: true],
     # Not sent for free DLC, or DLC not sold on its own
     price_overview: [parts[:Price], optional: true],
-    platforms: [AppDetails::Platforms, optional: true],
+    platforms: [Platforms, optional: true],
     release_date: [parts[:ReleaseDates], optional: true],
     # "full", "partial", or nil
     controller_support: [:string, optional: true]

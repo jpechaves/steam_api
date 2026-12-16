@@ -49,6 +49,48 @@ class AppDetailsFixtureTest < SteamApiClient::Test
     assert_nil @app.price_overview
   end
 
+  # Portal 2, at full price: Steam sends "" as the formatted initial price
+  def test_parses_a_paid_apps_price
+    app = parse_steam_fixture("app_details_paid", :app_details)
+
+    assert_attributes app, app_id: 620, name: "Portal 2", is_free: false
+    assert_kind_of SteamApiClient::AppDetails::Price, app.price_overview
+    assert_attributes app.price_overview,
+      currency: "USD", initial: 999, final: 999, discount_percent: 0, initial_formatted: "", final_formatted: "$9.99"
+  end
+
+  # Every field has its own value here, so a swapped one can't go unnoticed
+  def test_parses_a_discounted_apps_price
+    price = parse_steam_fixture("app_details_discounted", :app_details).price_overview
+
+    assert_equal(
+      {currency: "USD", initial: 3999, final: 1999, discount_percent: 50, initial_formatted: "$39.99", final_formatted: "$19.99"},
+      price.to_h
+    )
+  end
+
+  def parse_price(json)
+    parse_steam_body(%({"620": {"success": true, "data": {"price_overview": #{json}}}}), :app_details).price_overview
+  end
+
+  # An empty object means "nothing there", as in Endpoint#result
+  def test_reads_an_empty_price_as_nil
+    ["{}", "[]", "null"].each { |json| assert_nil parse_price(json), json }
+  end
+
+  def test_reads_the_extras_a_partial_price_leaves_out_as_nil
+    assert_attributes parse_price('{"currency": "USD", "initial": 999, "final": "499"}'),
+      currency: "USD", initial: 999, final: 499, discount_percent: nil, initial_formatted: nil, final_formatted: nil
+  end
+
+  %i[currency initial final].each do |field|
+    define_method(:"test_raises_a_parse_error_for_a_price_without_#{field}") do
+      json = JSON.generate({currency: "USD", initial: 999, final: 999, discount_percent: 0}.except(field))
+
+      error = assert_raises(SteamApiClient::Errors::ResponseParseError) { parse_price(json) }
+      assert_equal "price_overview: #{field}: missing key #{field.inspect}", error.cause.message
+    end
+  end
   def test_reads_the_empty_array_steam_sends_for_missing_requirements_as_nil
     json = JSON.parse(steam_fixture("app_details"), symbolize_names: true)
     json[:"440"][:data][:mac_requirements] = []

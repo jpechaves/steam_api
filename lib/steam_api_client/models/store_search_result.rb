@@ -1,13 +1,11 @@
 # frozen_string_literal: true
 
+require_relative "base"
+require_relative "shared"
+
 module SteamApiClient
   # Built first, then named StoreSearchResult::Price below
-  price = Model.define(
-    currency: :string,
-    # In cents
-    initial: :integer,
-    final: :integer
-  )
+  price = Price.define
 
   # One result of a store search, from `store_search`
   StoreSearchResult = Model.define(
@@ -20,7 +18,7 @@ module SteamApiClient
     tiny_image: [:string, optional: true],
     # nil when the app has no Metacritic score
     metascore: [:integer, optional: true],
-    platforms: [AppDetails::Platforms, optional: true],
+    platforms: [Platforms, optional: true],
     streaming_video: [:boolean, from: :streamingvideo, optional: true],
     # "full", "partial", or nil
     controller_support: [:string, optional: true]

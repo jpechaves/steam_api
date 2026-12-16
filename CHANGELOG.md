@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Every file under `lib/` enables frozen string literals, so its string literals are no longer shared mutable objects (#160).
+- A price in `app_details`, `app_dlc`, `package_details` or `store_search` no longer makes the whole call raise when Steam sends it empty (`{}`, now `nil`) or without one of its extras, such as `discount_percent` (now `nil`). `currency`, `initial` and `final` stay required (#167).
+- Every store price is a `SteamApiClient::Price`, so one function can take any of them: `discount_percent`, `initial_formatted`, `final_formatted` and `individual` read as `nil` on the prices that don't have them. Each price class keeps its name, members and `#to_h` (#167).
+- `AppDetails::Platforms` and `AppDetails::ReleaseDate` are now other names for `SteamApiClient::Platforms` and `SteamApiClient::ReleaseDate`, the names `#inspect` and `Class#name` show (#167).
+- Each file in `steam_api_client/models/` can be required alone (#167).
 
 ### Fixed
 
