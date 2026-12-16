@@ -1,5 +1,6 @@
 require "test_helper"
 require "rbconfig"
+require "tmpdir"
 require_relative "../../bin/_release"
 load File.expand_path("../../bin/release", __dir__)
 
@@ -49,6 +50,7 @@ class ReleaseTest < SteamApiClient::Test
       "git status --porcelain --untracked-files=all" => status,
       "git rev-parse HEAD" => "#{HEAD}\n",
       "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}" => remote_tag,
+      "git tag --list v1.2.3" => local_tag.empty? ? "" : "v1.2.3\n",
       "git rev-parse -q --verify refs/tags/v1.2.3^{commit}" => local_tag,
       GEM_SPEC_COMMAND => gem_spec,
       "git ls-files" => tracked_files
@@ -209,7 +211,7 @@ class ReleaseTest < SteamApiClient::Test
   def test_dry_run_runs_only_read_only_commands
     release(dry_run: true).call
 
-    mutating = shell.commands.grep(/\A(?:git checkout|git pull|git tag|git push|gem build|gem push|mkdir)/)
+    mutating = shell.commands.grep(/\A(?:git checkout|git pull|git tag(?! --list)|git push|gem build|gem push|mkdir)/)
     assert_empty mutating
     assert_ran "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}"
   end
@@ -260,5 +262,31 @@ class ReleaseTest < SteamApiClient::Test
 
     assert_includes error.message, "failed:"
     assert_includes error.message, "boom"
+  end
+
+  # A new version has no local tag; git rev-parse -q --verify exits 1 there.
+  # The lookup must treat that as an empty tag and still tag the release.
+  def test_missing_local_tag_with_the_real_shell_still_tags
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        system("git", "init", "-q", exception: true)
+        system("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "init", exception: true)
+        out = StringIO.new
+        release = Release.new(
+          shell: Shell.new,
+          rubygems: FakeRubyGems.new(false),
+          version: -> { "1.2.3" },
+          changelog: -> { CHANGELOG },
+          confirm: ->(_question) { true },
+          dry_run: true,
+          out: out
+        )
+        release.instance_variable_set(:@tag, "v1.2.3")
+        release.send(:tag_release)
+
+        assert_includes out.string, "[dry run] #{TAG}"
+        assert_includes out.string, "[dry run] #{PUSH_TAG}"
+      end
+    end
   end
 end

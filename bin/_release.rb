@@ -126,7 +126,11 @@ class Release
   end
 
   def tag_release
-    local_tag = shell.capture("git rev-parse -q --verify refs/tags/#{tag}^{commit}").strip
+    # A missing local tag is the normal case for a new version. git tag --list
+    # exits 0 either way, so only an existing tag runs rev-parse (whose exit 1
+    # means "not found" and would look like a git failure to capture).
+    exists = !shell.capture("git tag --list #{tag}").strip.empty?
+    local_tag = exists ? shell.capture("git rev-parse -q --verify refs/tags/#{tag}^{commit}").strip : ""
     raise Error, "Local tag #{tag} points to #{local_tag}, not to main (#{head})." unless local_tag.empty? || local_tag == head
 
     mutate("git tag -a #{tag} -m \"Release #{tag}\"") if local_tag.empty?
