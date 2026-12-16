@@ -266,7 +266,7 @@ app.name            # => "Cyberpunk 2077"
 app.price_overview  # => #<data SteamApiClient::AppDetails::Price currency="BRL", initial=19990, final=5997, discount_percent=70,
                     #     initial_formatted="R$ 199,90", final_formatted="R$ 59,97">
 client.app_details.retrieve(appid: 440).platforms
-# => #<data SteamApiClient::AppDetails::Platforms windows=true, mac=false, linux=true>
+# => #<data SteamApiClient::Platforms windows=true, mac=false, linux=true>
 ```
 
 `SteamApiClient::AppDetails` fields: `app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements` / `mac_requirements` / `linux_requirements` (`AppDetails::Requirements`: `minimum`, `recommended`, as HTML), `developers`, `publishers`, `price_overview` (`AppDetails::Price`, in cents; `nil` for free apps), `packages`, `package_groups` (`AppDetails::PackageGroup` with `subs`: `AppDetails::Package`), `platforms`, `metacritic` (`score`, `url`), `categories` and `genres` (`id`, `description`), `screenshots`, `movies` (`AppDetails::Movie` with DASH and HLS streams), `recommendations` (the number of user reviews), `achievements` (`total`, `highlighted`), `release_date` (`coming_soon`, `date`), `support_info` (`url`, `email`), `background`, `background_raw`, `content_descriptors` (`ids`, `notes`).
@@ -294,7 +294,7 @@ result.name # => "The Witcher 3: Wild Hunt — Remastered"
 result.dlc.last
 # => #<data SteamApiClient::AppDlc::Dlc id=1229320, name="The Witcher 3: Wild Hunt — Remastered Soundtrack", header_image="https://...",
 #     price_overview=#<data SteamApiClient::AppDlc::Price currency="USD", initial=1099, final=1099, discount_percent=0>,
-#     platforms=#<data SteamApiClient::AppDetails::Platforms windows=true, mac=true, linux=true>,
+#     platforms=#<data SteamApiClient::Platforms windows=true, mac=true, linux=true>,
 #     release_date=#<data SteamApiClient::AppDlc::ReleaseDates steam=1581374766, mac=1581374752, linux=1581374752>, controller_support="full">
 ```
 
@@ -308,11 +308,13 @@ Apps in the store matching a search term, at most 10 (Steam's limit, with no pag
 client.store_search.retrieve(term: "portal").first
 # => #<data SteamApiClient::StoreSearchResult id=620, type="app", name="Portal 2",
 #     price=#<data SteamApiClient::StoreSearchResult::Price currency="USD", initial=999, final=999>, tiny_image="https://...",
-#     metascore=95, platforms=#<data SteamApiClient::AppDetails::Platforms windows=true, mac=false, linux=true>,
+#     metascore=95, platforms=#<data SteamApiClient::Platforms windows=true, mac=false, linux=true>,
 #     streaming_video=false, controller_support="full">
 ```
 
 `price` is `nil` for free apps, `metascore` when the app has no Metacritic score. No match is `[]`.
+
+Every price in `app_details`, `package_details`, `app_dlc` and `store_search` is a `SteamApiClient::Price`, so the same code can read any of them: `currency`, `initial` and `final` are always there, and `discount_percent`, `initial_formatted`, `final_formatted` and `individual` are `nil` where Steam doesn't send them.
 
 #### `featured`
 
