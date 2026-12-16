@@ -42,7 +42,7 @@ Every setting can be given globally (`Client.configure`) or per client (`Client.
 SteamApiClient::Client.configure do |config|
   config.timeout = 30
   config.connect_timeout = 2
-  config.adapter = :net_http_persistent # from the net-http-persistent adapter gem
+  config.adapter = :net_http_persistent # needs its gem, see Reusing connections below
   config.connection { |faraday| faraday.request :instrumentation }
 end
 
@@ -70,6 +70,45 @@ stubs = Faraday::Adapter::Test::Stubs.new do |stub|
 end
 client = SteamApiClient::Client.new(api_token: "test") { |faraday| faraday.adapter :test, stubs }
 client.player_level.retrieve(steamid: 76561197960435530) # => 10
+```
+
+### Reusing connections
+
+With the default `:net_http` adapter **every call is a fresh handshake**: it opens a new connection (DNS, TCP, TLS) and closes it after the answer. That's fine for a call now and then. If you make many, such as batches of `player_summaries` or every page of `app_list`, use the `:net_http_persistent` adapter, which keeps connections open between calls:
+
+```ruby
+# Gemfile
+gem "faraday-net_http_persistent" # without Bundler, also: require "faraday/net_http_persistent"
+```
+
+```ruby
+client = SteamApiClient::Client.new(api_token: ENV["STEAM_API_KEY"]) do |faraday|
+  faraday.adapter :net_http_persistent, pool_size: 5 do |http|
+    http.idle_timeout = 30
+  end
+end
+
+players = ids.each_slice(100).flat_map { |batch| client.player_summaries.retrieve(steamids: batch) }
+client.close
+```
+
+- Connections belong to a client, so keep one client and reuse it: a new client starts with no open connections.
+- `pool_size` is the most connections open at once, for the Web API and the Storefront API together. Give it at least as many as the threads sharing the client: a thread that finds none free for half a second gets an `HttpTimeout`. The default is a quarter of the process's open file limit (256 on Windows).
+- `idle_timeout` is how many seconds a connection can go unused and still be reused (5 by default). After that, the next call opens a new one. One that the server closed in the meantime is reopened too.
+- `config.adapter = :net_http_persistent` or `Client.new(adapter: :net_http_persistent)` is enough if the defaults suit you.
+
+`Client#close` closes the client's open connections. The client stays usable: its next call builds a new connection, with the settings of that moment. Closing twice, before any call, or with an adapter that keeps nothing open (like `:net_http`) does nothing.
+
+Close a client when no other thread is using it. With `:net_http_persistent`, a request already waiting for Steam's answer finishes normally and its connection is closed afterwards, but one that hasn't taken its connection yet, such as a retry waiting its turn, raises `ConnectionPool::PoolShuttingDownError`.
+
+`close` reaches the adapter through your middleware. Classes that inherit from `Faraday::Middleware` pass it on; one that doesn't needs its own `close` that calls `@app.close`, or the connections stay open.
+
+### Request headers
+
+Requests are sent with `User-Agent: steam_api_client/<version>` and `Accept: application/json`. Set your own in the connection block:
+
+```ruby
+client = SteamApiClient::Client.new { |faraday| faraday.headers["User-Agent"] = "my-app/1.0" }
 ```
 
 ## Calling an endpoint

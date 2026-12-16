@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `Client#close` closes the client's open connections (the pool of a persistent adapter such as `:net_http_persistent`); the next call builds a new one. The usage guide explains how to reuse connections between calls, which the default `:net_http` adapter doesn't do (#158).
+- Requests are sent with `User-Agent: steam_api_client/<version>` (it was Faraday's) and `Accept: application/json`. A connection block can override both (#158).
+
 ### Changed
 
 - Every file under `lib/` enables frozen string literals, so its string literals are no longer shared mutable objects (#160).

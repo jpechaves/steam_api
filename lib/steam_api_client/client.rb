@@ -37,6 +37,9 @@ module SteamApiClient
     # Steam's answers that can succeed later: rate limited, bad gateway, unavailable
     RETRY_STATUSES = [429, 502, 503].freeze
 
+    # Sent with every request; a connection block can override them
+    DEFAULT_HEADERS = {"User-Agent" => "steam_api_client/#{VERSION}", "Accept" => "application/json"}.freeze
+
     # Built eagerly, so threads never race to create it
     @config = Configuration.new
 
@@ -128,16 +131,38 @@ module SteamApiClient
     # The Faraday connection shared by this client's requests: the adapter, the
     # retry middleware when the client has retries, then the global
     # 'config.connection' block, then the block given to Client.new.
-    # Built on the first request, with the settings of that moment.
+    # Built on the first request, with the settings of that moment, and again on
+    # the first one after #close. Whether its sockets are reused depends on the
+    # adapter: :net_http opens a new one for each request.
     # @return [Faraday::Connection]
     # @raise [ArgumentError] on invalid retries or max_retry_wait
     def connection
       @connection ||= ::Faraday.new do |faraday|
         faraday.adapter(adapter)
+        faraday.headers.update(DEFAULT_HEADERS)
         options = retry_options
         faraday.request(:retry, options) if options
         [config.connection, @connection_block].compact.each { |block| block.call(faraday) }
       end
+    end
+
+    # Closes the connection's idle sockets (the pool of a persistent adapter) and
+    # forgets it: the next request builds a new one, so the client stays usable.
+    # Does nothing when there is no connection or its adapter has nothing to close.
+    #
+    # Call it when no other thread is using the client. With net_http_persistent, a
+    # request already being answered finishes and then closes its socket, but one
+    # about to take a socket (e.g. waiting for a retry) raises
+    # ConnectionPool::PoolShuttingDownError.
+    # @return [nil]
+    def close
+      connection = @connection
+      # Forgotten first: a closed pool can't be used again
+      @connection = nil
+      # Faraday passes #close down its middleware to the adapter, and either can lack it
+      app = connection&.app
+      app.close if app.respond_to?(:close)
+      nil
     end
 
     def config
