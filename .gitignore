@@ -20,3 +20,6 @@
 .DS_Store
 .idea/
 .ruby-lsp/
+
+# Git worktrees of Claude Code agents
+/.claude/worktrees/
