@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module SteamApiClient
   # A game in a player's library, from `player_owned_games` and `player_recent_games`.
   # Playtimes are in minutes.
@@ -23,15 +25,12 @@ module SteamApiClient
     rtime_last_played: [:integer, optional: true]
   )
 
+  # A list of games. Each endpoint names its count differently.
+  game_list = ->(count) { Model.define(count => [:integer, optional: true], :games => [[Game], default: []]) }
+
   # A player's library, from `player_owned_games`
-  OwnedGames = Model.define(
-    game_count: [:integer, optional: true],
-    games: [[Game], default: []]
-  )
+  OwnedGames = game_list.call(:game_count)
 
   # The games a player played in the last two weeks, from `player_recent_games`
-  RecentGames = Model.define(
-    total_count: [:integer, optional: true],
-    games: [[Game], default: []]
-  )
+  RecentGames = game_list.call(:total_count)
 end

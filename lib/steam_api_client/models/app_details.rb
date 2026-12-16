@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "base"
+require_relative "shared"
+
 module SteamApiClient
   # The parts of AppDetails, built first, then named under it below
   # (e.g. AppDetails::Category)
@@ -9,19 +12,7 @@ module SteamApiClient
       minimum: [:string, optional: true],
       recommended: [:string, optional: true]
     ),
-    Price: Model.define(
-      currency: :string,
-      # In cents
-      initial: :integer,
-      final: :integer,
-      discount_percent: [:integer, optional: true],
-      # "" when not discounted
-      initial_formatted: [:string, optional: true],
-      final_formatted: [:string, optional: true]
-    ) do
-      # An empty object means there's no price, as in Endpoint#result
-      def self.from_json(json) = (json == {}) ? nil : super
-    end,
+    Price: Price.define(:discount_percent, :initial_formatted, :final_formatted),
     Package: Model.define(
       package_id: [:integer, from: :packageid],
       percent_savings_text: :string,
@@ -32,7 +23,7 @@ module SteamApiClient
       is_free_license: :boolean,
       price_in_cents_with_discount: :integer
     ),
-    Platforms: Model.define(windows: :boolean, mac: :boolean, linux: :boolean),
+    Platforms: Platforms,
     Metacritic: Model.define(score: :integer, url: :string),
     Category: Model.define(id: :integer, description: :string),
     Genre: Model.define(id: :integer, description: :string),
@@ -48,7 +39,7 @@ module SteamApiClient
       highlight: :boolean
     ),
     HighlightedAchievement: Model.define(name: :string, path: :string),
-    ReleaseDate: Model.define(coming_soon: :boolean, date: :string),
+    ReleaseDate: ReleaseDate,
     SupportInfo: Model.define(url: :string, email: :string),
     ContentDescriptors: Model.define(ids: [[:integer], default: []], notes: [:string, optional: true])
   }

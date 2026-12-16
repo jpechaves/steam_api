@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module SteamApiClient
   # A player's ban status, from `player_bans`. Steam names these keys in PascalCase.
   # @see https://steamapi.xpaw.me/#ISteamUser/GetPlayerBans

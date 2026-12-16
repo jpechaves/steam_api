@@ -97,4 +97,29 @@ class StorefrontFixtureTest < SteamApiClient::Test
   def test_storesearch_returns_empty_when_steam_leaves_the_items_out
     assert_equal [], SteamApiClient::Endpoints::ALL[:store_search].result({})
   end
+
+  # The same parts in every store response: one function can read any of them
+  def test_every_store_response_shares_the_same_price_platforms_and_release_date
+    app = parse_steam_fixture("app_details_paid", :app_details)
+    package = parse_steam_fixture("package_details", :package_details)
+    dlc = parse_steam_fixture("app_dlc", :app_dlc).dlc.last
+    result = parse_steam_fixture("store_search", :store_search).first
+
+    prices = [app.price_overview, package.price, dlc.price_overview, result.price]
+    assert_all_kind_of SteamApiClient::Price, prices
+    assert_equal [["USD", 999, 0], ["USD", 1999, 0], ["USD", 1099, 0], ["USD", 999, nil]],
+      prices.map { |price| [price.currency, price.final, price.discount_percent] }
+    assert_equal [nil, 1998, nil, nil], prices.map(&:individual)
+    [app, package, dlc, result].each { |item| assert_instance_of SteamApiClient::Platforms, item.platforms }
+    [app, package].each { |item| assert_instance_of SteamApiClient::ReleaseDate, item.release_date }
+  end
+
+  # An empty object means "nothing there", as in Endpoint#result
+  def test_every_store_response_reads_an_empty_price_as_nil
+    package = parse_steam_body('{"469": {"success": true, "data": {"price": {}}}}', :package_details)
+    dlc = parse_steam_body('{"status": 1, "appid": 1, "name": "x", "dlc": [{"id": 2, "name": "y", "price_overview": {}}]}', :app_dlc).dlc.first
+    result = parse_steam_body('{"items": [{"id": 1, "type": "app", "name": "x", "price": {}}]}', :store_search).first
+
+    assert_equal [nil, nil, nil], [package.price, dlc.price_overview, result.price]
+  end
 end

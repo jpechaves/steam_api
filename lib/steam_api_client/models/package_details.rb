@@ -1,19 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "base"
+require_relative "shared"
+require_relative "app_details"
+
 module SteamApiClient
   # The parts of PackageDetails, built first, then named under it below
   # (e.g. PackageDetails::App)
   parts = {
     App: Model.define(id: :integer, name: :string),
-    Price: Model.define(
-      currency: :string,
-      # In cents
-      initial: :integer,
-      final: :integer,
-      discount_percent: :integer,
-      # The sum of the apps' own prices, in cents (0 when they aren't sold separately)
-      individual: [:integer, optional: true]
-    ),
+    Price: Price.define(:discount_percent, :individual),
     Controller: Model.define(full_gamepad: :boolean)
   }
 
@@ -32,9 +28,9 @@ module SteamApiClient
     apps: [[parts[:App]], default: []],
     # Not sent for free packages
     price: [parts[:Price], optional: true],
-    platforms: [AppDetails::Platforms, optional: true],
+    platforms: [Platforms, optional: true],
     controller: [parts[:Controller], optional: true],
-    release_date: [AppDetails::ReleaseDate, optional: true]
+    release_date: [ReleaseDate, optional: true]
   ) do
     # The package's data, or nil when it's unavailable (see AppDetails.unwrap)
     # @param [Hash] json

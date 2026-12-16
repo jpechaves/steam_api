@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "base"
+require_relative "featured_item"
+
 module SteamApiClient
   # The apps featured on the store's front page, from `featured`
   # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#featured

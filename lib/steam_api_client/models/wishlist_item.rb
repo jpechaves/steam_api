@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module SteamApiClient
   # An app on a player's wishlist, from `player_wishlist`
   # @see https://steamapi.xpaw.me/#IWishlistService/GetWishlist

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module SteamApiClient
   # A player's public profile, from `player_summaries`. The optional fields are
   # nil when the profile (or that part of it) isn't public.
