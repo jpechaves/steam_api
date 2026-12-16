@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-16
+
 ### Added
 
 - `Client#close` closes the client's open connections (the pool of a persistent adapter such as `:net_http_persistent`); the next call builds a new one. The usage guide explains how to reuse connections between calls, which the default `:net_http` adapter doesn't do (#158).
@@ -22,7 +24,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Fix the gemspec description and duplicate metadata, and declare the `json` dependency (#191).
-
 - `app_details` and `package_details` no longer raise a raw `TypeError` when Steam answers `"data": []` (filters that leave nothing, such as `price_overview` of a free app, or an unknown filter) or `"data": null`: the result has every field but the ID `nil`. Any other non-object `data` raises `Errors::ResponseParseError` (#144).
 - Error messages for failed requests no longer crash on invalid UTF-8 in Steam's response body, and embed at most 512 characters of the body with a truncation marker (#146).
 
@@ -275,7 +276,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/jpechaves/steam_api/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jpechaves/steam_api/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/jpechaves/steam_api/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/jpechaves/steam_api/compare/v1.5.0...v1.6.0
