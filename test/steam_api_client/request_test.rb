@@ -75,4 +75,16 @@ class RequestTest < SteamApiClient::Test
 
     assert_attributes options, timeout: 1.5, open_timeout: 0.25
   end
+
+  # Some adapters and proxies put the URL, which has the key, in their errors
+  def test_connection_errors_name_the_endpoint_and_redact_the_key
+    [Faraday::ConnectionFailed, Faraday::SSLError].each do |error_class|
+      client = SteamApiClient::Client.new(api_token: "test_api_key")
+      client.connection.define_singleton_method(:run_request) { |_, url, *| raise error_class, "GET #{url} failed" }
+
+      error = assert_raises(SteamApiClient::Errors::ConnectionError) { build(client: client).run }
+      assert_equal "Could not connect to Steam (endpoint: player_summaries): " \
+        "GET https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=[REDACTED]&steamids=123 failed", error.message
+    end
+  end
 end

@@ -55,9 +55,9 @@ module SteamApiClient
     rescue ::Faraday::ConnectionFailed => error
       # Faraday reports a connect timeout (Net::OpenTimeout) as ConnectionFailed
       raise_timeout if error.wrapped_exception.is_a?(::Timeout::Error)
-      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam: #{error.message}"
+      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam (endpoint: #{endpoint.name}): #{error.message.gsub(API_KEY_PARAM, "[REDACTED]")}"
     rescue ::Faraday::SSLError => error
-      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam: #{error.message}"
+      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam (endpoint: #{endpoint.name}): #{error.message.gsub(API_KEY_PARAM, "[REDACTED]")}"
     end
 
     def raise_timeout

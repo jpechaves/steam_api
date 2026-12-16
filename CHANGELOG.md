@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Security
 
 - `Configuration#to_h` no longer includes the API token: it returns `nil` when no token is set and `[REDACTED]` when one is. `Configuration#token?` reports whether a usable token is configured, so settings logged or serialized from `to_h` no longer leak the key (#143).
+- `ConnectionError` messages redact the API token when the adapter's error includes the request URL, and name the endpoint that failed (#154).
 
 ## [1.8.0] - 2026-12-08
 
