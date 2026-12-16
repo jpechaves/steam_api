@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Every file under `lib/` enables frozen string literals, so its string literals are no longer shared mutable objects (#160).
+- A price in `app_details` no longer makes the whole call raise when Steam sends it empty (`{}`, now `nil`) or without `discount_percent`, `initial_formatted` or `final_formatted` (now `nil`). `currency`, `initial` and `final` stay required (#167).
 
 ### Fixed
 

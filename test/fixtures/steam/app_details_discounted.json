@@ -1,0 +1,15 @@
+{
+  "3065800": {
+    "success": true,
+    "data": {
+      "price_overview": {
+        "currency": "USD",
+        "initial": 3999,
+        "final": 1999,
+        "discount_percent": 50,
+        "initial_formatted": "$39.99",
+        "final_formatted": "$19.99"
+      }
+    }
+  }
+}

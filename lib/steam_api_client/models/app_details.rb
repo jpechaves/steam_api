@@ -14,10 +14,14 @@ module SteamApiClient
       # In cents
       initial: :integer,
       final: :integer,
-      discount_percent: :integer,
-      initial_formatted: :string,
-      final_formatted: :string
-    ),
+      discount_percent: [:integer, optional: true],
+      # "" when not discounted
+      initial_formatted: [:string, optional: true],
+      final_formatted: [:string, optional: true]
+    ) do
+      # An empty object means there's no price, as in Endpoint#result
+      def self.from_json(json) = (json == {}) ? nil : super
+    end,
     Package: Model.define(
       package_id: [:integer, from: :packageid],
       percent_savings_text: :string,
