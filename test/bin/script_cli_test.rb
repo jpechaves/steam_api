@@ -64,6 +64,20 @@ class ScriptCliTest < SteamApiClient::Test
     end
   end
 
+  def test_check_package_help_prints_usage_and_exits_zero
+    stdout, stderr, status = run_script("check_package", "--help")
+
+    assert_predicate status, :success?
+    assert_includes combined(stdout, stderr), "Usage:"
+  end
+
+  def test_check_package_rejects_arguments_without_a_backtrace
+    stdout, stderr, status = run_script("check_package", "--bogus")
+
+    refute_predicate status, :success?
+    assert_usage_without_backtrace(stdout, stderr)
+  end
+
   def test_check_ruby_advisories_rejects_unknown_options_without_a_backtrace
     stdout, stderr, status = run_script("check_ruby_advisories", "--bogus")
 
