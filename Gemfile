@@ -32,6 +32,11 @@ group :development, :test do
   # Stubs HTTP requests and blocks real connections in tests.
   # See: [https://rubygems.org/gems/webmock]
   gem "webmock", "~> 3.34"
+
+  # The keep-alive adapter docs/USAGE.md recommends. Not a dependency of the gem:
+  # the tests check that Client#close reaches its pool.
+  # See: [https://rubygems.org/gems/faraday-net_http_persistent]
+  gem "faraday-net_http_persistent", "~> 2.3", require: false
 end
 
 group :test do
