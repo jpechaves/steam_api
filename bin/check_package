@@ -1,0 +1,34 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "_script_helpers"
+require_relative "_package_check"
+
+include ScriptHelpers
+
+USAGE = <<~TEXT
+  Usage: bin/check_package
+
+  Builds the gem, checks the files in it, installs it with its runtime dependencies (from
+  RubyGems) and loads it without Bundler, outside the checkout. Fails on any build warning.
+  Everything goes into a temporary directory under /tmp, removed at the end: your Ruby's
+  gems aren't touched.
+TEXT
+
+if __FILE__ == $0
+  if is_first_argument?("-h", "--help")
+    puts USAGE
+    exit 0
+  end
+  abort_with_message("Unknown arguments: #{ARGV.join(" ")}\n\n#{USAGE}") if has_arguments?
+
+  begin
+    summary = Dir.mktmpdir("steam_api_client-package-", "/tmp") do |workdir|
+      PackageCheck.new(root: File.expand_path("..", __dir__), workdir: workdir).call
+    end
+    print_message("✅ The packaged gem installs and loads: #{summary}.")
+  rescue PackageCheck::Error => error
+    abort_with_message("❌ #{error.message}")
+  end
+end

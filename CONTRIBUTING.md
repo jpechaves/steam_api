@@ -29,6 +29,7 @@ bin/minitest                                    # tests, with SimpleCov
 bin/lint                                        # Standard Ruby (bin/standardrb --fix autofixes)
 bundle exec rubycritic lib --no-browser         # code quality score (CI has a minimum score)
 bundle exec bundler-audit check --update        # known advisories in Gemfile.lock
+bin/check_package                               # the built gem installs and loads (needs network)
 bin/check_changelog origin/main                 # the CHANGELOG check below
 ```
 

@@ -41,6 +41,17 @@ jobs:
           path: tmp/rubycritic
           if-no-files-found: ignore
 
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # No bundler-cache: the gem is installed and loaded without Bundler.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Build, install and load the packaged gem
+        run: bin/check_package
+
   test:
     runs-on: ubuntu-latest
     strategy:
