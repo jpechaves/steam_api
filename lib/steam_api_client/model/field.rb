@@ -9,12 +9,13 @@ module SteamApiClient
 
       attr_reader :name, :type
 
+      # Built by Declaration, which checks the arguments and converts and freezes the default
       def initialize(name, type, from: name, optional: false, default: nil)
         @name = name
         @type = type
-        @path = Array(from)
+        @path = Array(from).dup.freeze
         @optional = optional || !default.nil?
-        @default = default.frozen? ? default : default.dup.freeze
+        @default = default
       end
 
       # @param [Hash] json the model's JSON object

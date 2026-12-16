@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `Model.define` checks every field when the model is defined: an unknown type or option, a malformed spec, a class that isn't a model, a `from:` that isn't a Symbol (or a list of them) or a `default:` that doesn't match the type raises `ArgumentError` naming the field, instead of failing (or passing a wrong value through) when Steam answers. Defaults are converted to the field's type. `[[:integer]]` now declares a list of integers, not a list of lists (#147).
 - Fix the gemspec description and duplicate metadata, and declare the `json` dependency (#191).
 
 - `app_details` and `package_details` no longer raise a raw `TypeError` when Steam answers `"data": []` (filters that leave nothing, such as `price_overview` of a free app, or an unknown filter) or `"data": null`: the result has every field but the ID `nil`. Any other non-object `data` raises `Errors::ResponseParseError` (#144).

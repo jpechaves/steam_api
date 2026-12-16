@@ -12,13 +12,18 @@ module SteamApiClient
   #
   # Each field is `name: type` or `name: [type, options]`. The type is :integer, :float,
   # :string, :boolean, :number (an Integer or a Float, as Steam sends it), another model,
-  # or [type] for a list. Options:
+  # or [type] for a list (`[[type]]` is the same list: a list of lists is `[[[type]]]`).
+  # Options:
   # - from: Steam's key (Steam's names have no separators, e.g. steamid), or a path of keys
   # - optional: true when Steam may leave the key out. The field is then nil.
-  # - default: the value used when Steam leaves the key out or sends null (implies optional)
+  # - default: the value used when Steam leaves the key out or sends null (implies optional).
+  #   It's converted to the field's type too, once, and shared frozen between instances.
   #
   # Values are converted (Steam often sends numbers as strings), nil passes through (Steam
   # sends null for values it doesn't have), and anything else raises Model::Error.
+  #
+  # An invalid declaration (an unknown type or option, a from: that isn't a Symbol, a default
+  # of another type...) raises ArgumentError in Model.define.
   module Model
     # Raised when Steam's JSON doesn't match a model. The message names the field
     # but never the value, which could be personal data.
@@ -27,11 +32,10 @@ module SteamApiClient
     # @param [Hash{Symbol => Object}] fields name => type, or name => [type, options]
     # @yield the class body, like Data.define's block
     # @return [Class] a Data class that also responds to .from_json
+    # @raise [ArgumentError] if a field's declaration is invalid. The message names the field;
+    #   the class has no name yet, so the backtrace starts at the model's declaration instead.
     def self.define(**fields, &block)
-      fields = fields.to_h do |name, spec|
-        type, options = spec_parts(spec)
-        [name, Field.new(name, type, **options)]
-      end
+      fields = declare(fields, caller)
 
       Data.define(*fields.keys, &block).tap do |klass|
         klass.instance_variable_set(:@fields, fields.freeze)
@@ -40,12 +44,12 @@ module SteamApiClient
       end
     end
 
-    # `[type, {options}]`, or the bare type
-    def self.spec_parts(spec)
-      type, options = spec
-      (spec.is_a?(Array) && options.is_a?(Hash)) ? [type, options] : [spec, {}]
+    def self.declare(fields, backtrace)
+      fields.to_h { |name, spec| [name, Declaration.field(name, spec)] }
+    rescue ArgumentError => error
+      raise ArgumentError, error.message, backtrace
     end
-    private_class_method :spec_parts
+    private_class_method :declare
 
     # Converts one JSON value to the given type
     # @raise [Model::Error] if the value doesn't convert
