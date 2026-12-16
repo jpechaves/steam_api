@@ -50,7 +50,8 @@ module SteamApiClient
       @key
     end
 
-    # The query params for the given keyword arguments, with defaults applied
+    # The query params for the given keyword arguments, with defaults applied.
+    # Params whose default is nil are left out unless they're given.
     # @param [Hash] arguments the keyword arguments given to #retrieve
     # @return [Hash] params named as Steam expects them, in declaration order
     # @raise [ArgumentError] on missing or unknown keywords, and invalid values
@@ -58,7 +59,10 @@ module SteamApiClient
       check_keywords(arguments)
 
       params.each_with_object({}) do |(name, param), query|
-        query[param.as || name] = param.convert(name, arguments.fetch(name) { param.default })
+        value = arguments.fetch(name) { param.default }
+        next if value.nil? && param.default.nil?
+
+        query[param.as || name] = param.convert(name, value)
       end
     end
 
