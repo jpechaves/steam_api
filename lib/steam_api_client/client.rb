@@ -34,8 +34,8 @@ module SteamApiClient
     DEFAULT_ADAPTER = Configuration::DEFAULT_ADAPTER
     DEFAULT_RETRIES = Configuration::DEFAULT_RETRIES
     DEFAULT_MAX_RETRY_WAIT = Configuration::DEFAULT_MAX_RETRY_WAIT
-    # Steam's answers that can succeed later: rate limited, bad gateway, unavailable
-    RETRY_STATUSES = [429, 502, 503].freeze
+    # Steam's answers that can succeed later: rate limited, bad gateway, unavailable, gateway timeout
+    RETRY_STATUSES = [429, 502, 503, 504].freeze
 
     # Sent with every request; a connection block can override them
     DEFAULT_HEADERS = {"User-Agent" => "steam_api_client/#{VERSION}", "Accept" => "application/json"}.freeze
@@ -76,7 +76,7 @@ module SteamApiClient
     # @param [Numeric] timeout - Request timeout in seconds. Defaults to the configured value.
     # @param [Numeric] connect_timeout - Connection timeout in seconds. Defaults to the configured value.
     # @param [Symbol] adapter - Faraday adapter. Defaults to the configured value (:net_http).
-    # @param [Integer] retries - How many times to retry a 429, 502 or 503 answer. Defaults to the
+    # @param [Integer] retries - How many times to retry a 429, 502, 503 or 504 answer. Defaults to the
     #   configured value (0: never).
     # @param [Numeric] max_retry_wait - The longest wait before a retry, in seconds. Defaults to the
     #   configured value (30).
@@ -118,7 +118,7 @@ module SteamApiClient
       @adapter || config.adapter
     end
 
-    # @return [Integer] how many times a 429, 502 or 503 answer is retried
+    # @return [Integer] how many times a 429, 502, 503 or 504 answer is retried
     def retries
       @retries || config.retries
     end

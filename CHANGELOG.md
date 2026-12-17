@@ -8,11 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- More of Steam's parameters (#172):
+  - `app_news`: `enddate:` and `feeds:`. `count:` is now optional, 20 by default.
+  - `player_steamid`: `url_type:`, to resolve groups too.
+  - `player_achievements`: `locale:`, which fills the new `name` and `description` of each achievement (`nil` without it).
+  - `app_list`: `have_description_language:`.
 - `Model.fields` exposes each model's fields for introspection, and models serialize with `to_json`/`as_json`; `inspect` is bounded so long HTML descriptions stay readable (#192).
 
 ### Changed
 
 - `docs/USAGE.md` lists every endpoint in the TOC and every model field, checked by a docs test; the README feature list and links are refreshed (#192).
+
+### Fixed
+
+- `504 Gateway Timeout` now raises `Errors::HttpGatewayTimeout` and is retried when retries are enabled; `451 Unavailable For Legal Reasons` now raises `Errors::HttpUnavailableForLegalReasons` instead of a plain `ApiError` (#152).
+- Responses whose body was already parsed by Faraday's `:json` middleware are read as JSON instead of being parsed from a Ruby inspect string, so a custom connection with `faraday.response :json` works end to end (#149).
+- `store_search` and `app_dlc` now raise `Errors::ResponseParseError` instead of `TypeError`/`NoMethodError` for malformed `items` or status payloads, and `app_dlc` accepts a numeric string status (#145).
 
 ## [1.9.0] - 2026-12-16
 

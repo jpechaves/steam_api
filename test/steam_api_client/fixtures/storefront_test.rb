@@ -97,6 +97,25 @@ class StorefrontFixtureTest < SteamApiClient::Test
     assert_nil parse_steam_fixture("app_dlc_unknown", :app_dlc)
   end
 
+  def test_dlcforapp_accepts_a_numeric_string_status
+    result = parse_steam_body(%({"status": "1", "appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
+
+    assert_kind_of SteamApiClient::AppDlc, result
+    assert_equal 292030, result.app_id
+  end
+
+  def test_dlcforapp_raises_a_parse_error_for_an_unknown_status
+    assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"status": "bogus", "appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
+    end
+  end
+
+  def test_dlcforapp_raises_a_parse_error_when_the_status_is_missing
+    assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
+    end
+  end
+
   def test_storesearch_parses_the_results
     results = parse_steam_fixture("store_search", :store_search)
 
@@ -121,5 +140,17 @@ class StorefrontFixtureTest < SteamApiClient::Test
 
   def test_storesearch_returns_empty_when_steam_leaves_the_items_out
     assert_equal [], SteamApiClient::Endpoints::ALL[:store_search].result({})
+  end
+
+  def test_storesearch_raises_a_parse_error_when_items_is_not_a_list
+    assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"items": "x"}), :store_search)
+    end
+  end
+
+  def test_storesearch_raises_a_parse_error_when_an_item_is_not_an_object
+    assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"items": [1]}), :store_search)
+    end
   end
 end

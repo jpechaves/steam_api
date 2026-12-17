@@ -45,6 +45,18 @@ class ResponseTest < SteamApiClient::Test
     assert_equal({response: {player_level: "9"}}, response_for.json)
   end
 
+  def test_json_accepts_a_body_already_parsed_by_faraday_json_middleware
+    body = {"response" => {"player_level" => "9"}}
+
+    assert_equal({response: {player_level: "9"}}, response_for(body).json)
+  end
+
+  def test_to_h_accepts_a_body_already_parsed_by_faraday_json_middleware
+    body = {"response" => {"player_level" => "9"}}
+
+    assert_equal({response: {player_level: "9"}}, response_for(body).to_h)
+  end
+
   def test_json_raises_a_response_parse_error_when_the_body_is_not_a_json_object
     assert_raises(SteamApiClient::Errors::ResponseParseError) { response_for("[1]").json }
   end

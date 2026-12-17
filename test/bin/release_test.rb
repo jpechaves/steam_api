@@ -1,13 +1,17 @@
 require "test_helper"
+require "rbconfig"
+require "tmpdir"
 require_relative "../../bin/_release"
+load File.expand_path("../../bin/release", __dir__)
 
 class ReleaseTest < SteamApiClient::Test
   # Records every command and answers `capture` calls from a canned table
   class FakeShell
     attr_reader :commands
 
-    def initialize(outputs)
+    def initialize(outputs, failures: {})
       @outputs = outputs
+      @failures = failures
       @commands = []
     end
 
@@ -17,6 +21,8 @@ class ReleaseTest < SteamApiClient::Test
 
     def capture(command)
       @commands << command
+      raise Release::Error, "#{command} failed: #{@failures.fetch(command).strip}" if @failures.key?(command)
+
       @outputs.fetch(command) { "" }
     end
   end
@@ -39,15 +45,16 @@ class ReleaseTest < SteamApiClient::Test
   attr_reader :shell, :output
 
   def release(published: false, remote_tag: "", local_tag: "", status: "", changelog: CHANGELOG, answer: "y", dry_run: false,
-    gem_spec: GEM_SPEC, tracked_files: TRACKED_FILES)
-    @shell = FakeShell.new(
+    gem_spec: GEM_SPEC, tracked_files: TRACKED_FILES, failures: {})
+    @shell = FakeShell.new({
       "git status --porcelain --untracked-files=all" => status,
       "git rev-parse HEAD" => "#{HEAD}\n",
       "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}" => remote_tag,
+      "git tag --list v1.2.3" => local_tag.empty? ? "" : "v1.2.3\n",
       "git rev-parse -q --verify refs/tags/v1.2.3^{commit}" => local_tag,
       GEM_SPEC_COMMAND => gem_spec,
       "git ls-files" => tracked_files
-    )
+    }, failures: failures)
     @output = StringIO.new
     Release.new(
       shell: shell,
@@ -204,7 +211,7 @@ class ReleaseTest < SteamApiClient::Test
   def test_dry_run_runs_only_read_only_commands
     release(dry_run: true).call
 
-    mutating = shell.commands.grep(/\A(?:git checkout|git pull|git tag|git push|gem build|gem push|mkdir)/)
+    mutating = shell.commands.grep(/\A(?:git checkout|git pull|git tag(?! --list)|git push|gem build|gem push|mkdir)/)
     assert_empty mutating
     assert_ran "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}"
   end
@@ -214,5 +221,72 @@ class ReleaseTest < SteamApiClient::Test
 
     assert_includes output.string, "Dry run: v1.2.3 would be released."
     refute_includes output.string, "Released v1.2.3"
+  end
+
+  def test_aborts_when_git_status_fails
+    error = assert_raises(Release::Error) do
+      release(failures: {"git status --porcelain --untracked-files=all" => "fatal: not a git repository"}).call
+    end
+
+    assert_equal "git status --porcelain --untracked-files=all failed: fatal: not a git repository", error.message
+    refute_ran "git checkout main"
+  end
+
+  def test_aborts_when_git_rev_parse_head_fails
+    error = assert_raises(Release::Error) do
+      release(published: true, failures: {"git rev-parse HEAD" => "fatal: bad revision"}).call
+    end
+
+    assert_equal "git rev-parse HEAD failed: fatal: bad revision", error.message
+    refute_ran TAG, PUSH_TAG
+  end
+
+  def test_aborts_when_git_ls_remote_fails
+    command = "git ls-remote --tags origin refs/tags/v1.2.3 refs/tags/v1.2.3^{}"
+    error = assert_raises(Release::Error) do
+      release(failures: {command => "fatal: unable to access 'https://github.com/': Could not resolve host"}).call
+    end
+
+    assert_equal "#{command} failed: fatal: unable to access 'https://github.com/': Could not resolve host", error.message
+    refute_ran BUILD, PUSH
+  end
+
+  def test_shell_capture_returns_stdout_when_the_command_succeeds
+    assert_equal "hello\n", Shell.new.capture(RbConfig.ruby, "-e", "puts 'hello'")
+  end
+
+  def test_shell_capture_raises_when_the_command_exits_non_zero
+    error = assert_raises(Release::Error) do
+      Shell.new.capture(RbConfig.ruby, "-e", "warn 'boom'; exit 3")
+    end
+
+    assert_includes error.message, "failed:"
+    assert_includes error.message, "boom"
+  end
+
+  # A new version has no local tag; git rev-parse -q --verify exits 1 there.
+  # The lookup must treat that as an empty tag and still tag the release.
+  def test_missing_local_tag_with_the_real_shell_still_tags
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        system("git", "init", "-q", exception: true)
+        system("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "init", exception: true)
+        out = StringIO.new
+        release = Release.new(
+          shell: Shell.new,
+          rubygems: FakeRubyGems.new(false),
+          version: -> { "1.2.3" },
+          changelog: -> { CHANGELOG },
+          confirm: ->(_question) { true },
+          dry_run: true,
+          out: out
+        )
+        release.instance_variable_set(:@tag, "v1.2.3")
+        release.send(:tag_release)
+
+        assert_includes out.string, "[dry run] #{TAG}"
+        assert_includes out.string, "[dry run] #{PUSH_TAG}"
+      end
+    end
   end
 end
