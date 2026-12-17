@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-17
+
 ### Added
 
 - More of Steam's parameters (#172):
@@ -13,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `player_steamid`: `url_type:`, to resolve groups too.
   - `player_achievements`: `locale:`, which fills the new `name` and `description` of each achievement (`nil` without it).
   - `app_list`: `have_description_language:`.
-- `Model.fields` exposes each model's fields for introspection, and models serialize with `to_json`/`as_json`; `inspect` is bounded so long HTML descriptions stay readable (#192).
+- `Model.fields` exposes each model's fields for introspection, and models serialize with `to_json`/`as_json`; `inspect` and `to_s` are bounded so long HTML descriptions stay readable (#192).
 
 ### Changed
 
@@ -295,7 +297,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/jpechaves/steam_api/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/jpechaves/steam_api/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jpechaves/steam_api/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/jpechaves/steam_api/compare/v1.6.0...v1.7.0
