@@ -32,7 +32,7 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | `timeout` | `10` | Seconds for the whole request |
 | `connect_timeout` | `5` | Seconds to open the connection |
 | `adapter` | `:net_http` | [Faraday adapter](https://lostisland.github.io/faraday/#/adapters/index); add its gem to your Gemfile |
-| `retries` | `0` | How many times to retry a `429`, `502` or `503` answer (see [Retrying](#retrying)) |
+| `retries` | `0` | How many times to retry a `429`, `502`, `503` or `504` answer (see [Retrying](#retrying)) |
 | `max_retry_wait` | `30` | The longest wait before a retry, in seconds |
 | `connection { \|faraday\| ... }` | none | Customizes the Faraday connection (middleware, adapter options) |
 
@@ -502,9 +502,11 @@ StandardError
 │   ├── HttpNotFound              (404)
 │   ├── HttpTimeout               (408, or no answer within the timeouts)
 │   ├── HttpTooManyRequests       (429)  #retry_after
+│   ├── HttpUnavailableForLegalReasons (451)
 │   ├── HttpInternalServerError   (500)
 │   ├── HttpBadGateway            (502)
-│   └── HttpServiceUnavailable    (503)  #retry_after
+│   ├── HttpServiceUnavailable    (503)  #retry_after
+│   └── HttpGatewayTimeout        (504)
 ├── SteamApiClient::Errors::ConnectionError          # Steam couldn't be reached: DNS, refused connection, TLS
 ├── SteamApiClient::Errors::ResponseParseError       # the body isn't the JSON the endpoint returns
 └── SteamApiClient::Errors::MissingApiToken          # the endpoint needs a key and the client has none
@@ -524,7 +526,7 @@ rescue SteamApiClient::Errors::ApiError, SteamApiClient::Errors::ConnectionError
 
 ### Retrying
 
-Give the client `retries` and it retries the answers that can succeed later: `429 Too Many Requests`, `502 Bad Gateway` and `503 Service Unavailable`. It's off by default.
+Give the client `retries` and it retries the answers that can succeed later: `429 Too Many Requests`, `502 Bad Gateway`, `503 Service Unavailable` and `504 Gateway Timeout`. It's off by default.
 
 ```ruby
 client = SteamApiClient::Client.new(api_token: ENV["STEAM_API_KEY"], retries: 2)
@@ -547,7 +549,8 @@ To retry other errors, or decide per call, rescue them yourself. `HttpTooManyReq
 ```ruby
 RETRYABLE = [
   SteamApiClient::Errors::HttpTooManyRequests, SteamApiClient::Errors::HttpBadGateway,
-  SteamApiClient::Errors::HttpServiceUnavailable, SteamApiClient::Errors::HttpTimeout
+  SteamApiClient::Errors::HttpServiceUnavailable, SteamApiClient::Errors::HttpGatewayTimeout,
+  SteamApiClient::Errors::HttpTimeout
 ].freeze
 
 def with_retries(attempts: 3)

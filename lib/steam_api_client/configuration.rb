@@ -19,7 +19,7 @@ module SteamApiClient
     # Faraday adapter used for the requests, e.g. :net_http (default) or any
     # adapter gem the app installs
     attr_accessor :adapter
-    # How many times to retry a request Steam answers with 429, 502 or 503
+    # How many times to retry a request Steam answers with 429, 502, 503 or 504
     # (0, the default, never retries)
     attr_accessor :retries
     # The longest wait, in seconds, before a retry. Steam's Retry-After is
