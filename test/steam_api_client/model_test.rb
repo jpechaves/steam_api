@@ -161,7 +161,7 @@ class ModelTest < SteamApiClient::Test
     built = @item.from_json({name: "x" * 5000, count: 1})
 
     assert_equal built.inspect, built.to_s
-    assert_equal built.inspect, "#{built}"
+    assert_equal "model: #{built.inspect}", "model: #{built}"
     assert_operator built.to_s.length, :<=, SteamApiClient::Model::INSPECT_LIMIT
   end
 
