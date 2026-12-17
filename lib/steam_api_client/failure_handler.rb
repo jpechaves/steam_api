@@ -28,6 +28,7 @@ module SteamApiClient
       when 404 then raise SteamApiClient::Errors::HttpNotFound, response
       when 408 then raise SteamApiClient::Errors::HttpTimeout, response
       when 429 then raise SteamApiClient::Errors::HttpTooManyRequests, response
+      when 451 then raise SteamApiClient::Errors::HttpUnavailableForLegalReasons, response
       end
     end
 
@@ -36,6 +37,7 @@ module SteamApiClient
       when 500 then raise SteamApiClient::Errors::HttpInternalServerError, response
       when 502 then raise SteamApiClient::Errors::HttpBadGateway, response
       when 503 then raise SteamApiClient::Errors::HttpServiceUnavailable, response
+      when 504 then raise SteamApiClient::Errors::HttpGatewayTimeout, response
       end
     end
 

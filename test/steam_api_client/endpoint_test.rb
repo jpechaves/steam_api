@@ -29,6 +29,14 @@ class EndpointTest < SteamApiClient::Test
       @endpoint.query(steamid: 1, appids: [440, "570"]))
   end
 
+  def test_query_leaves_out_params_with_a_nil_default_unless_given
+    endpoint = SteamApiClient::Endpoint.new(:news, "ISteamNews/GetNewsForApp/v0002/", returns: :integer, params: {enddate: Param.integer(default: nil)})
+
+    assert_equal({}, endpoint.query({}))
+    assert_equal({}, endpoint.query(enddate: nil))
+    assert_equal({enddate: 0}, endpoint.query(enddate: 0))
+  end
+
   def test_query_coerces_numeric_strings_to_integers
     assert_equal({steamid: 76561197960435530, appids: "1"}, @endpoint.query(steamid: "76561197960435530", appids: ["1"]).slice(:steamid, :appids))
   end

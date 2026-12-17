@@ -16,9 +16,11 @@ class FailureHandlerTest < SteamApiClient::Test
     403 => [Errors::HttpForbidden, '{response: "403 forbidden"}'],
     404 => [Errors::HttpNotFound, '{response: "404 not_found"}'],
     429 => [Errors::HttpTooManyRequests, "Too Many Requests"],
+    451 => [Errors::HttpUnavailableForLegalReasons, "Unavailable For Legal Reasons"],
     500 => [Errors::HttpInternalServerError, '{response: "500 bad_request"}'],
     502 => [Errors::HttpBadGateway, "Bad Gateway"],
-    503 => [Errors::HttpServiceUnavailable, "Service Unavailable"]
+    503 => [Errors::HttpServiceUnavailable, "Service Unavailable"],
+    504 => [Errors::HttpGatewayTimeout, "Gateway Timeout"]
   }.freeze
 
   def call(response) = SteamApiClient::FailureHandler.instance.call(response)

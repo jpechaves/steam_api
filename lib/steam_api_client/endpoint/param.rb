@@ -17,6 +17,7 @@ module SteamApiClient
       # @param [Symbol] type one of TYPES
       # @param [Symbol, nil] as the name Steam uses for the param, when it differs
       # @param default the value used when the keyword isn't given. Without one, the keyword is required.
+      #   With nil, the param is only sent when it's given.
       # @param [Array, nil] in the only values allowed
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
       def initialize(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)

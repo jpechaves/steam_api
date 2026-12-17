@@ -74,9 +74,18 @@ module SteamApiClient
     attr_accessor :raw_response, :endpoint
 
     # json 3 rejects duplicate keys by default; keep json 2's behavior (last one wins)
-    # so a response parses the same whichever json version the app uses
+    # so a response parses the same whichever json version the app uses.
+    # Faraday's :json middleware leaves a Hash or Array in the body; accept it
+    # instead of parsing its Ruby inspect string.
     def parse_body
-      ::JSON.parse(raw_response.body.to_s, symbolize_names: true, allow_duplicate_key: true)
+      body = raw_response.body
+      return symbolize_json(body) if body.is_a?(Hash) || body.is_a?(Array)
+
+      ::JSON.parse(body.to_s, symbolize_names: true, allow_duplicate_key: true)
+    end
+
+    def symbolize_json(value)
+      ::JSON.parse(::JSON.generate(value), symbolize_names: true, allow_duplicate_key: true)
     end
   end
 end
