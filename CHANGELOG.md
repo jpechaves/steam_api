@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- More of Steam's parameters (#172):
+  - `app_news`: `enddate:` and `feeds:`. `count:` is now optional, 20 by default.
+  - `player_steamid`: `url_type:`, to resolve groups too.
+  - `player_achievements`: `locale:`, which fills the new `name` and `description` of each achievement (`nil` without it).
+  - `app_list`: `have_description_language:`.
+
 ### Fixed
 
 - `504 Gateway Timeout` now raises `Errors::HttpGatewayTimeout` and is retried when retries are enabled; `451 Unavailable For Legal Reasons` now raises `Errors::HttpUnavailableForLegalReasons` instead of a plain `ApiError` (#152).

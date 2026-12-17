@@ -9,7 +9,10 @@ module SteamApiClient
     api_name: [:string, from: :apiname],
     achieved: :boolean,
     # When it was unlocked, in unix time (0 when locked, or unknown)
-    unlock_time: [:integer, from: :unlocktime, optional: true]
+    unlock_time: [:integer, from: :unlocktime, optional: true],
+    # Only sent when a locale is given
+    name: [:string, optional: true],
+    description: [:string, optional: true]
   )
 
   # A player's achievements in a game, from `player_achievements`

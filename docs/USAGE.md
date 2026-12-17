@@ -165,6 +165,8 @@ client.player_steamid.retrieve(vanityurl: "robinwalker")     # => 76561197960435
 client.player_steamid.retrieve(vanityurl: "no-such-profile") # => nil
 ```
 
+`url_type:` picks what the vanity URL belongs to: `1` a player (Steam's default), `2` a group or `3` an official game group.
+
 #### `player_friends`
 
 🔑 A player's friend list. `relationship:` is `"all"` (default) or `"friend"`.
@@ -218,11 +220,12 @@ recent = client.player_recent_games.retrieve(steamid: 76561198000000001, count: 
 stats = client.player_achievements.retrieve(appid: 440, steamid: 76561198000000001)
 stats.game_name # => "Team Fortress 2"
 stats.achievements.first
-# => #<data SteamApiClient::PlayerAchievements::Achievement api_name="TF_PLAY_GAME_EVERYCLASS", achieved=true, unlock_time=1262304000>
+# => #<data SteamApiClient::PlayerAchievements::Achievement api_name="TF_PLAY_GAME_EVERYCLASS", achieved=true, unlock_time=1262304000,
+#     name=nil, description=nil>
 stats.achievements.count(&:achieved) # => 95
 ```
 
-`unlock_time` is a unix timestamp, `0` when locked. A private profile raises `Errors::HttpForbidden` (`Profile is not public`), and a game without stats `Errors::HttpBadRequest` (`Requested app has no stats`).
+`unlock_time` is a unix timestamp, `0` when locked. Give `locale:` (Steam's language names, e.g. `"english"`) to get each achievement's `name` and `description` in that language; they're `nil` without it. A private profile raises `Errors::HttpForbidden` (`Profile is not public`), and a game without stats `Errors::HttpBadRequest` (`Requested app has no stats`).
 
 #### `player_game_stats`
 
@@ -391,6 +394,7 @@ lists.top_sellers.items.map(&:name)
 - `max_results:` is the page size, 10,000 by default, up to 50,000.
 - `last_appid:` starts after that app: pass the previous page's `last_app_id` to get the next page.
 - `if_modified_since:` (unix time) only returns apps changed since then.
+- `have_description_language:` (e.g. `"portuguese"`) only returns apps with a description in that language.
 
 ```ruby
 page = client.app_list.retrieve(max_results: 5)
@@ -415,7 +419,12 @@ On the last page Steam leaves out `have_more_results` (so `false`) and `last_app
 
 #### `app_news`
 
-The latest news of an app. `count:` is required, `maxlength:` (default 300) shortens each item's contents.
+The latest news of an app.
+
+- `count:` is the number of items, 20 by default.
+- `maxlength:` (default 300) shortens each item's contents.
+- `enddate:` (unix time) only returns news up to that time. To go further back, pass the last item's `date`; that item comes back again.
+- `feeds:` only returns news from those feeds, by `feed_name`, e.g. `["tf2_blog"]`.
 
 ```ruby
 client.app_news.retrieve(appid: 440, count: 5).first
