@@ -20,6 +20,11 @@ module SteamApiClient
   # Values are converted (Steam often sends numbers as strings), nil passes through (Steam
   # sends null for values it doesn't have), and anything else raises Model::Error.
   module Model
+    # The longest inspect output, so a model with long HTML descriptions stays readable
+    INSPECT_LIMIT = 1000
+    # The longest string shown inside inspect
+    INSPECT_VALUE_LIMIT = 80
+
     # Raised when Steam's JSON doesn't match a model. The message names the field
     # but never the value, which could be personal data.
     class Error < StandardError; end
@@ -84,6 +89,10 @@ module SteamApiClient
 
     # Added to every model class
     module ClassMethods
+      # The model's fields, frozen, for introspection and documentation checks
+      # @return [Hash{Symbol => Field}]
+      def fields = @fields
+
       # Builds the model from Steam's JSON (a Hash with symbol keys)
       # @raise [Model::Error] if the JSON doesn't match the model
       def from_json(json)
@@ -98,6 +107,37 @@ module SteamApiClient
       # @return [Hash] the fields, with nested models as hashes too
       def to_h
         super.transform_values { |value| Model.to_plain(value) }
+      end
+
+      # @return [Hash] the same shape as #to_h, for JSON serializers
+      def as_json(*) = to_h
+
+      # @return [String] JSON for the model, the same shape as #to_h
+      def to_json(*args) = to_h.to_json(*args)
+
+      # A bounded representation: long strings and lists are shortened so an
+      # AppDetails with full HTML descriptions does not flood a console or log.
+      # @return [String]
+      def inspect
+        values = self.class.fields.keys.map { |name| "#{name}=#{inspect_value(public_send(name))}" }
+        text = "#<data #{self.class.name} #{values.join(", ")}>"
+        (text.length > INSPECT_LIMIT) ? "#{text[0, INSPECT_LIMIT - 3]}..." : text
+      end
+      alias_method :to_s, :inspect
+
+      private
+
+      def inspect_value(value)
+        case value
+        when String
+          (value.length > INSPECT_VALUE_LIMIT) ? "#{value[0, INSPECT_VALUE_LIMIT - 3].inspect}..." : value.inspect
+        when Array
+          shown = value.first(5).map { |item| inspect_value(item) }
+          shown << "..." if value.length > 5
+          "[#{shown.join(", ")}]"
+        else
+          value.inspect
+        end
       end
     end
   end

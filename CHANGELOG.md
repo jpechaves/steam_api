@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `player_steamid`: `url_type:`, to resolve groups too.
   - `player_achievements`: `locale:`, which fills the new `name` and `description` of each achievement (`nil` without it).
   - `app_list`: `have_description_language:`.
+- `Model.fields` exposes each model's fields for introspection, and models serialize with `to_json`/`as_json`; `inspect` is bounded so long HTML descriptions stay readable (#192).
+
+### Changed
+
+- `docs/USAGE.md` lists every endpoint in the TOC and every model field, checked by a docs test; the README feature list and links are refreshed (#192).
 
 ### Fixed
 

@@ -26,11 +26,12 @@ A Ruby gem for interacting with the [Steam Web API](https://developer.valvesoftw
 
 ## Features
 
-- Fetch game details, news, and global achievements.
-- Retrieve player summaries, friends, achievements, and game stats.
-- Get owned games, recently played games, and Steam levels.
-- Supports both authenticated and unauthenticated requests.
-- Easy-to-use client configuration.
+- Player profiles, friends, bans, badges, wishlists and followed games.
+- Owned and recently played games, achievements, game stats and Steam levels.
+- App details, news, global achievements, schemas, current player counts and the app list.
+- Storefront packages, DLC, search, featured apps and featured categories.
+- Opt-in retries, configurable timeouts and adapters, and raw JSON when a field is not exposed.
+- One `Client` can be shared between threads; configure the global defaults before starting them.
 
 ## Installation
 
@@ -78,7 +79,7 @@ client.game_current_players.retrieve(appid: 440)                        # => 882
 
 Results are immutable `Data` objects with snake_case fields (or Integers, or Arrays of them). HTTP errors raise `SteamApiClient::Errors::*` classes, e.g. `HttpTooManyRequests` with `#retry_after`.
 
-**See [docs/USAGE.md](docs/USAGE.md)** for every endpoint and what it returns, configuration (timeouts, retries, adapter, Faraday middleware, logging without leaking the key), errors and retries, and Steam's limits.
+**See [docs/USAGE.md](https://github.com/jpechaves/steam_api/blob/main/docs/USAGE.md)** for every endpoint and what it returns, configuration (timeouts, retries, adapter, Faraday middleware, logging without leaking the key), errors and retries, and Steam's limits.
 
 ## Development
 
@@ -140,9 +141,9 @@ $ bin/release --dry-run  # show what would happen without building, pushing or t
 
 ## Contributing
 
-Bug reports, endpoint requests and pull requests are welcome on [GitHub](https://github.com/jpechaves/steam_api). Every change starts with an issue; see [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the checks and the CHANGELOG rules. Security problems go through [SECURITY.md](SECURITY.md), not public issues.
+Bug reports, endpoint requests and pull requests are welcome on [GitHub](https://github.com/jpechaves/steam_api). Every change starts with an issue; see [CONTRIBUTING.md](https://github.com/jpechaves/steam_api/blob/main/CONTRIBUTING.md) for the setup, the checks and the CHANGELOG rules. Security problems go through [SECURITY.md](https://github.com/jpechaves/steam_api/blob/main/SECURITY.md), not public issues.
 
-This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [Code of Conduct](CODE_OF_CONDUCT.md).
+This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [Code of Conduct](https://github.com/jpechaves/steam_api/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 
