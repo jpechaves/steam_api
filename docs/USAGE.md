@@ -747,7 +747,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::PlayerAchievements::Achievement`
 
-`api_name`, `achieved`, `unlock_time`
+`api_name`, `achieved`, `unlock_time`, `name`, `description`
 
 #### `SteamApiClient::PlayerBadges`
 
