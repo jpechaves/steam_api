@@ -83,6 +83,15 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     assert_equal 76561197960287930, client.player_steamid.retrieve(vanityurl: "gabelogannewell")
   end
 
+  def test_player_steamid_resolves_groups_with_url_type
+    stub_steam("#{WEB_API}/ISteamUser/ResolveVanityURL/v0001/?key=test-key&vanityurl=valve&url_type=2",
+      {response: {steamid: "103582791429521412", success: 1}})
+
+    assert_equal 103582791429521412, client.player_steamid.retrieve(vanityurl: "valve", url_type: 2)
+    error = assert_raises(ArgumentError) { client.player_steamid.retrieve(vanityurl: "valve", url_type: 4) }
+    assert_equal "url_type must be one of 1, 2, 3, got 4", error.message
+  end
+
   def test_player_friends_calls_get_friend_list_v0001_with_the_relationship
     stub_steam("#{WEB_API}/ISteamUser/GetFriendList/v0001/?key=test-key&steamid=76561197960435530&relationship=all",
       {friendslist: {friends: [{steamid: "76561197960265731", relationship: "friend", friend_since: 0}]}})
@@ -129,7 +138,17 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     result = client.player_achievements.retrieve(appid: 440, steamid: 76561197960435530)
 
     assert_equal "Team Fortress 2", result.game_name
-    assert_single result.achievements, api_name: "TF_PLAY_GAME_EVERYCLASS", achieved: true
+    assert_single result.achievements, api_name: "TF_PLAY_GAME_EVERYCLASS", achieved: true, name: nil, description: nil
+  end
+
+  def test_player_achievements_returns_names_and_descriptions_in_the_locale
+    stub_steam("#{WEB_API}/ISteamUserStats/GetPlayerAchievements/v0001/?key=test-key&appid=440&steamid=76561197960435530&l=english", {
+      playerstats: {achievements: [{apiname: "TF_PLAY_GAME_EVERYCLASS", achieved: 1, unlocktime: 0, name: "Head of the Class", description: "Play a complete round with every class."}]}
+    })
+
+    result = client.player_achievements.retrieve(appid: 440, steamid: 76561197960435530, locale: "english")
+
+    assert_single result.achievements, name: "Head of the Class", description: "Play a complete round with every class."
   end
 
   def test_player_game_stats_calls_get_user_stats_for_game_v0002
@@ -170,6 +189,25 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     })
 
     assert_single client.app_news.retrieve(appid: 440, count: 2), title: "Update", feed_label: "Community", app_id: 440
+  end
+
+  def test_app_news_defaults_count_and_filters_by_date_and_feed
+    default = stub_steam("#{WEB_API}/ISteamNews/GetNewsForApp/v0002/?appid=440&count=20&maxlength=300", {appnews: {newsitems: []}})
+    filtered = stub_steam("#{WEB_API}/ISteamNews/GetNewsForApp/v0002/?appid=440&count=20&maxlength=300&enddate=1700000000&feeds=tf2_blog,steam_updates",
+      {appnews: {newsitems: []}})
+
+    assert_empty client.app_news.retrieve(appid: 440)
+    assert_empty client.app_news.retrieve(appid: 440, enddate: 1700000000, feeds: %w[tf2_blog steam_updates])
+    assert_requested default
+    assert_requested filtered
+  end
+
+  def test_app_list_filters_by_description_language
+    stub = stub_steam("#{WEB_API}/IStoreService/GetAppList/v1/?key=test-key&include_games=true&include_dlc=false&include_software=false" \
+      "&include_videos=false&include_hardware=false&if_modified_since=0&last_appid=0&max_results=10000&have_description_language=portuguese", {response: {}})
+
+    assert_nil client.app_list.retrieve(have_description_language: "portuguese")
+    assert_requested stub
   end
 
   def test_app_list_calls_get_app_list_v1_with_the_filters_and_paging
