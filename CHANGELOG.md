@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `504 Gateway Timeout` now raises `Errors::HttpGatewayTimeout` and is retried when retries are enabled; `451 Unavailable For Legal Reasons` now raises `Errors::HttpUnavailableForLegalReasons` instead of a plain `ApiError` (#152).
+- Responses whose body was already parsed by Faraday's `:json` middleware are read as JSON instead of being parsed from a Ruby inspect string, so a custom connection with `faraday.response :json` works end to end (#149).
 
 ## [1.9.0] - 2026-12-16
 
