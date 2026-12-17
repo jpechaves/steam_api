@@ -3,6 +3,7 @@
 
 require "net/http"
 require "open3"
+require "shellwords"
 require_relative "_script_helpers"
 require_relative "_release"
 
@@ -27,7 +28,15 @@ class Shell
 
   def run(command) = execute(command)
 
-  def capture(command) = Open3.capture2(command).first
+  # Captures stdout and raises when the command exits non-zero, so a failed
+  # git check cannot be mistaken for a clean tree, an empty ref or a missing tag.
+  def capture(*command)
+    argv = (command.length == 1) ? Shellwords.split(command.first) : command
+    out, err, status = Open3.capture3(*argv)
+    raise Release::Error, "#{command.join(" ")} failed: #{err.strip}" unless status.success?
+
+    out
+  end
 end
 
 # Asks RubyGems whether a version exists. The per-version endpoint is used

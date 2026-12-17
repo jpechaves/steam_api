@@ -62,7 +62,9 @@ module SteamApiClient
           # The previous page's last_app_id (0 for the first page)
           last_appid: param.integer(default: 0),
           # Apps per page, up to 50,000
-          max_results: param.integer(default: 10_000)
+          max_results: param.integer(default: 10_000),
+          # Only apps with a description in this language, e.g. "portuguese"
+          have_description_language: param.string(default: nil)
         }
       ),
 
@@ -73,9 +75,13 @@ module SteamApiClient
         params: {
           appid: param.integer,
           # Number of news items
-          count: param.integer,
+          count: param.integer(default: 20),
           # Maximum length of each item's contents
-          maxlength: param.integer(default: 300)
+          maxlength: param.integer(default: 300),
+          # Only news up to this time, in unix time (Steam takes 0 literally and returns nothing)
+          enddate: param.integer(default: nil),
+          # Only news from these feeds (NewsItem#feed_name), e.g. ["tf2_blog"]
+          feeds: param.string_list(default: nil)
         }
       ),
 
@@ -135,7 +141,12 @@ module SteamApiClient
       # @see https://developer.valvesoftware.com/wiki/Steam_Web_API#GetPlayerAchievements_.28v0001.29
       Endpoint.new(
         :player_achievements, "ISteamUserStats/GetPlayerAchievements/v0001/", returns: PlayerAchievements, at: %i[playerstats],
-        params: {appid: param.integer, steamid: param.integer}
+        params: {
+          appid: param.integer,
+          steamid: param.integer,
+          # Language of the names and descriptions, e.g. "english"; Steam leaves them out without one
+          locale: param.string(as: :l, default: nil)
+        }
       ),
 
       # A player's badges and Steam level progress => PlayerBadges, or nil when the profile isn't public
@@ -200,12 +211,16 @@ module SteamApiClient
         params: {steamid: param.integer, count: param.integer(default: 5)}
       ),
 
-      # The 64 bit Steam ID a vanity URL (steamcommunity.com/id/<vanityurl>) resolves to
+      # The 64 bit Steam ID a vanity URL (steamcommunity.com/id/<vanityurl>, or a group's) resolves to
       # => Integer, or nil when nothing matches
       # @see https://wiki.teamfortress.com/wiki/WebAPI/ResolveVanityURL
       Endpoint.new(
         :player_steamid, "ISteamUser/ResolveVanityURL/v0001/", returns: :integer, at: %i[response steamid],
-        params: {vanityurl: param.string}
+        params: {
+          vanityurl: param.string,
+          # 1: player (Steam's default), 2: group, 3: official game group
+          url_type: param.integer(default: nil, in: [1, 2, 3])
+        }
       ),
 
       # Profile summaries of up to 100 players => [PlayerSummary] (unknown IDs are left out; more than 100 raise ArgumentError)

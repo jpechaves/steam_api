@@ -72,6 +72,9 @@ module SteamApiClient
       include RetryAfter
     end
 
+    # status_code: 451. Steam is legally unable to serve the resource.
+    class HttpUnavailableForLegalReasons < ApiError; end
+
     # status_code: 502
     class HttpBadGateway < ApiError; end
 
@@ -79,5 +82,8 @@ module SteamApiClient
     class HttpServiceUnavailable < ApiError
       include RetryAfter
     end
+
+    # status_code: 504. A gateway or proxy timed out waiting for Steam.
+    class HttpGatewayTimeout < ApiError; end
   end
 end
