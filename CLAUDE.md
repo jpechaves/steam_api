@@ -48,7 +48,7 @@ Pipeline: `client.<name>.retrieve(**params)` → `SteamApiClient::Request` (`End
 ### Adding a new endpoint
 
 - Declare it in `Endpoints::ALL`, and write its model if it returns one (with a real, anonymized fixture test under `test/steam_api_client/fixtures/` when possible). Add its exact URL to `test/steam_api_client/endpoints_test.rb` and its name to the list in `endpoint_test.rb`.
-- **Register the new model file manually in `lib/steam_api_client.rb`** — there is no autoloading, and require order matters (models used by other models, such as `Game`, first; `endpoints.rb` after every model).
+- **Register the new model file manually in `lib/steam_api_client.rb`** — there is no autoloading. A model file `require_relative`s the models it uses (e.g. `"shared"`), so the models' order there doesn't matter; `endpoints.rb` still comes after every model.
 - Every endpoint is a GET with its params in the query string. Steam's POST endpoints (see #88) take form-encoded params; `Request` would need that first.
 
 ### Gotchas
