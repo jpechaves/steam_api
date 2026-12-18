@@ -175,6 +175,15 @@ class ModelTest < SteamApiClient::Test
     assert built.inspect.end_with?("...")
   end
 
+  def test_subclasses_inherit_the_fields_and_build_themselves_from_json
+    named = Class.new(@item) { def label = "#{name} x#{count}" }
+    built = named.from_json({name: "hat", count: "2"})
+
+    assert_equal @item.fields, named.fields
+    assert_kind_of named, built
+    assert_equal "hat x2", built.label
+  end
+
   def test_builds_frozen_values_with_value_equality_and_pattern_matching
     built = @item.from_json({name: "hat", count: 1})
 
