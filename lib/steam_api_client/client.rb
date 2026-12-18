@@ -44,9 +44,11 @@ module SteamApiClient
     @config = Configuration.new
 
     class << self
-      # The global settings shared by every client
+      # The global settings shared by every client, subclasses included
       # @return [SteamApiClient::Configuration]
-      attr_reader :config
+      def config
+        equal?(Client) ? @config : Client.config
+      end
 
       # SteamApiClient::Client.configure { |config| config.api_token = "..." }
       # @yieldparam [SteamApiClient::Configuration] config
@@ -59,6 +61,8 @@ module SteamApiClient
       # Restores the default settings (e.g. between specs)
       # @return [SteamApiClient::Configuration]
       def reset_config!
+        return Client.reset_config! unless equal?(Client)
+
         @config = Configuration.new
       end
     end
