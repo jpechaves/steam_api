@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A subclass of `Client` shares the global configuration instead of having none, so `configure` and the settings work on it (#225).
+
 ## [1.10.0] - 2026-12-17
 
 ### Added
