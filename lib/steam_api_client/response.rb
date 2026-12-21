@@ -85,7 +85,11 @@ module SteamApiClient
     end
 
     def symbolize_json(value)
-      ::JSON.parse(::JSON.generate(value), symbolize_names: true, allow_duplicate_key: true)
+      case value
+      when Hash then value.each_with_object({}) { |(key, item), result| result[key.to_s.to_sym] = symbolize_json(item) }
+      when Array then value.map { |item| symbolize_json(item) }
+      else value
+      end
     end
   end
 end

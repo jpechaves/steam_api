@@ -45,10 +45,20 @@ class ResponseTest < SteamApiClient::Test
     assert_equal({response: {player_level: "9"}}, response_for.json)
   end
 
-  def test_json_accepts_a_body_already_parsed_by_faraday_json_middleware
-    body = {"response" => {"player_level" => "9"}}
+  def without_json_calls
+    originals = %i[generate parse].to_h { |name| [name, JSON.method(name)] }
+    originals.each_key { |name| JSON.define_singleton_method(name) { |*| flunk "JSON.#{name} should not be called" } }
+    yield
+  ensure
+    originals.each { |name, method| JSON.define_singleton_method(name, method) }
+  end
 
-    assert_equal({response: {player_level: "9"}}, response_for(body).json)
+  def test_json_accepts_a_body_already_parsed_by_faraday_json_middleware
+    body = {"response" => {"player_level" => "9", "items" => [{"name" => "hat", "tags" => ["a"]}]}}
+
+    without_json_calls do
+      assert_equal({response: {player_level: "9", items: [{name: "hat", tags: ["a"]}]}}, response_for(body).json)
+    end
   end
 
   def test_to_h_accepts_a_body_already_parsed_by_faraday_json_middleware
