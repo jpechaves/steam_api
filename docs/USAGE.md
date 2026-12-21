@@ -520,7 +520,7 @@ ArgumentError                                        # missing, unknown or inval
 ```
 
 - Other HTTP error statuses raise a plain `ApiError`. Its message has the status code and Steam's body.
-- `ConnectionError` is **not** an `ApiError`, and has the adapter's error as `#cause`. A timed-out request is an `HttpTimeout` without a response.
+- `ConnectionError` is **not** an `ApiError`, and has the adapter's error as `#cause` (a redacted copy, without its own cause, when it shows the API key). A timed-out request is an `HttpTimeout` without a response.
 - `ResponseParseError#response` is the response, and `#cause` the JSON error or the `SteamApiClient::Model::Error` naming the field that didn't match.
 - None of the messages contain the API key.
 

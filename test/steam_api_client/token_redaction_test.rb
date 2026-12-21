@@ -92,6 +92,52 @@ class TokenRedactionTest < SteamApiClient::Test
     end
   end
 
+  def test_api_errors_redact_the_token_wherever_the_body_echoes_it
+    [
+      "Invalid key #{TOKEN}", %({"key":"#{TOKEN}"}), "https://x.test/?a=1&amp;key=#{TOKEN}",
+      "/login?next=%2Fx%3Fkey%3D#{TOKEN}%26a%3D1", "#{"a" * 490}#{TOKEN}"
+    ].each do |body|
+      stub_request(:get, URL).to_return(status: 403, body: body)
+
+      error = assert_raises(SteamApiClient::Errors::HttpForbidden) { request.run }
+
+      refute_includes error.full_message, "SECRET", body
+    end
+  end
+
+  def test_redact_hides_the_url_encoded_token_too
+    client = SteamApiClient::Client.new(api_token: "se/cret")
+
+    assert_equal "[REDACTED] and [REDACTED]", request(client).redact("se/cret and se%2Fcret")
+  end
+
+  def test_connection_and_timeout_errors_redact_the_token_from_nested_causes
+    [Faraday::ConnectionFailed, Faraday::TimeoutError].each do |error_class|
+      client = self.client
+      client.connection.define_singleton_method(:run_request) do |*|
+        raise IOError, "GET #{URL} failed"
+      rescue IOError
+        raise error_class, "failed"
+      end
+
+      error = assert_raises(SteamApiClient::Errors::ConnectionError, SteamApiClient::Errors::HttpTimeout) { request(client).run }
+
+      assert_instance_of error_class, error.cause
+      assert_equal "failed", error.cause.message
+      refute_includes error.full_message, TOKEN
+    end
+  end
+
+  def test_connection_errors_keep_the_original_cause_when_it_has_no_token
+    original = Faraday::ConnectionFailed.new(Errno::ECONNREFUSED.new)
+    client = self.client
+    client.connection.define_singleton_method(:run_request) { |*| raise original }
+
+    error = assert_raises(SteamApiClient::Errors::ConnectionError) { request(client).run }
+
+    assert_same original, error.cause
+  end
+
   def test_parse_errors_never_show_the_token
     stub_request(:get, URL).to_return(status: 200, body: "not json")
 
