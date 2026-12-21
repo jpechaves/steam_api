@@ -27,15 +27,66 @@ class RetriesTest < SteamApiClient::Test
     stub = answers(status(429, retry_after: 3), status(502), status(503), status(504), OK)
 
     assert_equal 5, retrieve(retries: 4)
-    assert_equal [3, 2, 4, 8], @waits
+    assert_backoff 3, 2, 4, 8
     assert_requested stub, times: 5
+  end
+
+  def test_rate_limit_reset_does_not_cancel_retry_after
+    response = status(429, retry_after: 3)
+    response[:headers]["RateLimit-Reset"] = "300"
+    stub = answers(response, OK)
+
+    assert_equal 5, retrieve(retries: 1)
+    assert_equal [3], @waits
+    assert_requested stub, times: 2
+  end
+
+  def test_rate_limit_reset_alone_does_not_cancel_a_retry
+    stub = answers({status: 429, headers: {"RateLimit-Reset" => "300"}}, OK)
+
+    assert_equal 5, retrieve(retries: 10, max_retry_wait: 0.25)
+    assert_equal [0.25], @waits
+    assert_requested stub, times: 2
+  end
+
+  def test_retry_after_at_the_limit_is_allowed
+    answers(status(503, retry_after: 1), OK)
+
+    assert_equal 5, retrieve(retries: 1, max_retry_wait: 1)
+    assert_equal [1], @waits
+  end
+
+  def test_zero_wait_allows_immediate_retry
+    answers(status(502), OK)
+
+    assert_equal 5, retrieve(retries: 1, max_retry_wait: 0)
+    assert_equal [0], @waits
+  end
+
+  def test_retry_after_http_date_beyond_limit_stops_retries
+    stub = answers(status(429, retry_after: (Time.now + 3600).httpdate), OK)
+
+    assert_raises(Errors::HttpTooManyRequests) { retrieve(retries: 1) }
+    assert_empty @waits
+    assert_requested stub, times: 1
+  end
+
+  def test_rejects_excessive_retries_at_construction
+    assert_raises(ArgumentError) { SteamApiClient::Client.new(retries: 11) }
+  end
+
+  def assert_backoff(*expected)
+    assert_equal expected.size, @waits.size
+    expected.zip(@waits).each do |base, wait|
+      assert_includes base..(base + 0.5), wait
+    end
   end
 
   def test_retries_a_gateway_timeout
     stub = answers(status(504), OK)
 
     assert_equal 5, retrieve(retries: 1)
-    assert_equal [1], @waits
+    assert_backoff 1
     assert_requested stub, times: 2
   end
 
@@ -43,7 +94,7 @@ class RetriesTest < SteamApiClient::Test
     answers(status(502), status(502), status(502), OK)
 
     assert_equal 5, retrieve(retries: 3)
-    assert_equal [1, 2, 4], @waits
+    assert_backoff 1, 2, 4
   end
 
   def test_caps_the_backoff_at_max_retry_wait
@@ -51,7 +102,8 @@ class RetriesTest < SteamApiClient::Test
 
     retrieve(retries: 3, max_retry_wait: 3)
 
-    assert_equal [1, 2, 3], @waits
+    assert_backoff 1, 2, 3
+    assert_equal 3, @waits.last
   end
 
   def test_raises_at_once_when_retry_after_is_longer_than_max_retry_wait
@@ -67,7 +119,7 @@ class RetriesTest < SteamApiClient::Test
     stub = answers(status(503), status(503), status(503), OK)
 
     assert_raises(Errors::HttpServiceUnavailable) { retrieve(retries: 2) }
-    assert_equal [1, 2], @waits
+    assert_backoff 1, 2
     assert_requested stub, times: 3
   end
 
@@ -116,9 +168,9 @@ class RetriesTest < SteamApiClient::Test
   end
 
   def test_rejects_invalid_settings_before_any_request
-    [-1, 1.5, "2"].each do |retries|
+    [-1, 11, 1.5, "2"].each do |retries|
       error = assert_raises(ArgumentError) { retrieve(retries: retries) }
-      assert_equal "retries must be an Integer of 0 or more, got #{retries.inspect}", error.message
+      assert_equal "retries must be an Integer from 0 to 10, got #{retries.inspect}", error.message
     end
     [-1, "30"].each do |max_wait|
       error = assert_raises(ArgumentError) { retrieve(retries: 1, max_retry_wait: max_wait) }

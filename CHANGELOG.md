@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Limit retries to 0 through 10 and add up to half a second of jitter within the configured wait limit (#151).
+
+### Fixed
+
+- Ignore `RateLimit-Reset` when retrying Steam responses so only `Retry-After` can cancel a retry due to a long wait (#151).
+
 ## [1.10.0] - 2026-12-17
 
 ### Added

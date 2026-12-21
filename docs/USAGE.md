@@ -34,7 +34,7 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | `timeout` | `10` | Seconds for the whole request |
 | `connect_timeout` | `5` | Seconds to open the connection |
 | `adapter` | `:net_http` | [Faraday adapter](https://lostisland.github.io/faraday/#/adapters/index); add its gem to your Gemfile |
-| `retries` | `0` | How many times to retry a `429`, `502`, `503` or `504` answer (see [Retrying](#retrying)) |
+| `retries` | `0` | How many times (0 to 10) to retry a `429`, `502`, `503` or `504` answer (see [Retrying](#retrying)) |
 | `max_retry_wait` | `30` | The longest wait before a retry, in seconds |
 | `connection { \|faraday\| ... }` | none | Customizes the Faraday connection (middleware, adapter options) |
 
@@ -543,11 +543,12 @@ client.player_level.retrieve(steamid: 76561197960435530)
 ```
 
 - Retries go through Faraday's retry middleware ([faraday-retry](https://github.com/lostisland/faraday-retry)), added to the client's connection before your own middleware.
-- Before each retry it waits 1s, then 2s, 4s, and so on. When Steam's `Retry-After` header asks for longer, it waits that long instead.
+- Choose 0 to 10 retries. Backoff starts at 1s and doubles, with up to 0.5s of random jitter. The client ignores `RateLimit-Reset`. When Steam's `Retry-After` header asks for longer, it waits that long instead.
 - No wait is longer than `max_retry_wait` (30s by default). When Steam asks for a longer wait than that, the error is raised at once instead of retrying too early.
 - `retries: 2` means up to 3 requests. When they all fail, the last error is raised.
 - Other errors (other 4xx and 5xx statuses, timeouts, connection failures) are never retried.
-- The settings are read when the client sends its first request, which builds its connection. To change them afterwards, create a new client.
+- The client validates an explicit `retries` count at construction and reads global defaults when building its connection on the first request. To change them afterwards, create a new client.
+- Budget up to `(retries + 1) * per_attempt_budget + retries * max_retry_wait`, including connection and read time in each attempt.
 - The waits block the calling thread. In a web request, keep `retries` and `max_retry_wait` low, or retry from a background job.
 
 To retry other errors, or decide per call, rescue them yourself. `HttpTooManyRequests` and `HttpServiceUnavailable` expose `#retry_after`, the seconds from Steam's `Retry-After` header (`nil` when it sends none):
