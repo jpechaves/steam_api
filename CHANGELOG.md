@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- Redact `?key=` tokens echoed in HTTP error response bodies and in `ConnectionError`/`HttpTimeout` `#cause` messages, and bound `Request::API_KEY_PARAM` at whitespace and HTML/quote delimiters (#233).
+
 ## [1.10.0] - 2026-12-17
 
 ### Added

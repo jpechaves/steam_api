@@ -27,7 +27,7 @@ module SteamApiClient
       attr_accessor :http_status_code, :response
 
       def build_description_message
-        body = response&.body.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?")
+        body = Request.redact_key(response&.body.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?"))
         body = "#{body[0, BODY_LIMIT - TRUNCATION_MARKER.length]}#{TRUNCATION_MARKER}" if body.length > BODY_LIMIT
         "A request failed with the following status code: #{http_status_code} and body: #{body}".split.join(" ")
       end

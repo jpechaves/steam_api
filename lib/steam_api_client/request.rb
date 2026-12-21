@@ -5,7 +5,14 @@ module SteamApiClient
   # through the client's Faraday connection
   class Request
     # The API token in a request URL's query string
-    API_KEY_PARAM = /(?<=[?&]key=)[^&]*/
+    API_KEY_PARAM = /(?<=[?&]key=)[^&\s"'<>]*/
+
+    # Redacts any API token query parameter in text
+    # @param [String] text
+    # @return [String]
+    def self.redact_key(text)
+      text.gsub(API_KEY_PARAM, "[REDACTED]")
+    end
 
     # @param [SteamApiClient::Endpoint] endpoint
     # @param [Hash] params the keyword arguments given to #retrieve
@@ -50,20 +57,33 @@ module SteamApiClient
       client.connection.run_request(:get, url, nil, nil) do |request|
         request_options.each { |option, value| request.options.public_send(:"#{option}=", value) }
       end
-    rescue ::Faraday::TimeoutError
-      raise_timeout
+    rescue ::Faraday::TimeoutError => error
+      raise_timeout(error)
     rescue ::Faraday::ConnectionFailed => error
       # Faraday reports a connect timeout (Net::OpenTimeout) as ConnectionFailed
-      raise_timeout if error.wrapped_exception.is_a?(::Timeout::Error)
-      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam (endpoint: #{endpoint.name}): #{error.message.gsub(API_KEY_PARAM, "[REDACTED]")}"
+      raise_timeout(error) if error.wrapped_exception.is_a?(::Timeout::Error)
+      raise_connection_error(error)
     rescue ::Faraday::SSLError => error
-      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam (endpoint: #{endpoint.name}): #{error.message.gsub(API_KEY_PARAM, "[REDACTED]")}"
+      raise_connection_error(error)
     end
 
-    def raise_timeout
+    def raise_timeout(error)
       raise SteamApiClient::Errors::HttpTimeout.new(
         nil, "The request to Steam timed out (timeout: #{client.timeout}s, connect_timeout: #{client.connect_timeout}s)"
-      )
+      ), cause: sanitized_cause(error)
+    end
+
+    def raise_connection_error(error)
+      redacted = self.class.redact_key(error.message)
+      raise SteamApiClient::Errors::ConnectionError,
+        "Could not connect to Steam (endpoint: #{endpoint.name}): #{redacted}",
+        cause: sanitized_cause(error, redacted)
+    end
+
+    def sanitized_cause(error, redacted = self.class.redact_key(error.message))
+      return error if redacted == error.message
+
+      error.class.new(redacted).tap { |copy| copy.set_backtrace(error.backtrace) }
     end
 
     def request_options
