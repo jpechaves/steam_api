@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `app_details` and `package_details` now raise `Errors::ResponseParseError` on malformed response envelopes and preserve the outer ID when `data` sends a null ID; `app_dlc` parses string status in base 10 and omits raw values from `Model::Error` (#232).
+
 ## [1.10.0] - 2026-12-17
 
 ### Added
