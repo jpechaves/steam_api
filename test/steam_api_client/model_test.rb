@@ -92,15 +92,19 @@ class ModelTest < SteamApiClient::Test
   end
 
   def test_cast_converts_floats_from_integers_and_numeric_strings_too
-    assert_equal [49.6, 5.099999904632568, 3.0], [cast(:float, "49.6"), cast(:float, 5.099999904632568), cast(:float, 3)]
+    assert_equal [49.6, 5.099999904632568, 3.0, 1.0e-05, 2500.0, 1.5, 0.5],
+      [cast(:float, "49.6"), cast(:float, 5.099999904632568), cast(:float, 3),
+        cast(:float, "1e-05"), cast(:float, "2.5E+3"), cast(:float, "+1.5"), cast(:float, ".5")]
     assert_kind_of Float, cast(:float, 3)
-    assert_cast_fails(:float, "n/a")
+    ["n/a", "0x1", "1_000", " 1.5 ", "1e", "."].each { |value| assert_cast_fails(:float, value) }
   end
 
   def test_cast_keeps_numbers_as_steam_sends_them_for_number
-    assert_equal [26580, 0.5, 7, 7.5], [cast(:number, 26580), cast(:number, 0.5), cast(:number, "7"), cast(:number, "7.5")]
+    assert_equal [26580, 0.5, 7, 7.5, 1.0e-05],
+      [cast(:number, 26580), cast(:number, 0.5), cast(:number, "7"), cast(:number, "7.5"), cast(:number, "1e-05")]
     assert_kind_of Integer, cast(:number, "7")
-    assert_cast_fails(:number, "x")
+    assert_kind_of Float, cast(:number, "1e-05")
+    ["x", "0x1", "1_000", " 1.5 "].each { |value| assert_cast_fails(:number, value) }
   end
 
   def test_cast_converts_numbers_to_strings
