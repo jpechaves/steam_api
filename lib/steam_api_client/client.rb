@@ -34,6 +34,17 @@ module SteamApiClient
     DEFAULT_ADAPTER = Configuration::DEFAULT_ADAPTER
     DEFAULT_RETRIES = Configuration::DEFAULT_RETRIES
     DEFAULT_MAX_RETRY_WAIT = Configuration::DEFAULT_MAX_RETRY_WAIT
+    MAX_RETRIES = 10
+
+    # faraday-retry 2.4 adds jitter after capping the exponential interval.
+    class BoundedRetry < ::Faraday::Retry::Middleware
+      def calculate_sleep_amount(retries, env)
+        wait = super
+        [wait, @options.max_interval].min if wait
+      end
+    end
+    private_constant :BoundedRetry
+
     # Steam's answers that can succeed later: rate limited, bad gateway, unavailable, gateway timeout
     RETRY_STATUSES = [429, 502, 503, 504].freeze
 
@@ -77,7 +88,7 @@ module SteamApiClient
     # @param [Numeric] connect_timeout - Connection timeout in seconds. Defaults to the configured value.
     # @param [Symbol] adapter - Faraday adapter. Defaults to the configured value (:net_http).
     # @param [Integer] retries - How many times to retry a 429, 502, 503 or 504 answer. Defaults to the
-    #   configured value (0: never).
+    #   configured value (0: never). Accepts integers from 0 through 10.
     # @param [Numeric] max_retry_wait - The longest wait before a retry, in seconds. Defaults to the
     #   configured value (30).
     # @yieldparam [Faraday::Connection] faraday - Customizes this client's connection (middleware,
@@ -89,6 +100,7 @@ module SteamApiClient
       @timeout = timeout
       @connect_timeout = connect_timeout
       @adapter = adapter
+      validate_retries(retries) unless retries.nil?
       @retries = retries
       @max_retry_wait = max_retry_wait
       @connection_block = connection_block
@@ -141,7 +153,7 @@ module SteamApiClient
         faraday.adapter(adapter)
         faraday.headers.update(DEFAULT_HEADERS)
         options = retry_options
-        faraday.request(:retry, options) if options
+        faraday.use(BoundedRetry, options) if options
         [config.connection, @connection_block].compact.each { |block| block.call(faraday) }
       end
     end
@@ -185,6 +197,12 @@ module SteamApiClient
 
     private
 
+    def validate_retries(count)
+      return if count.is_a?(Integer) && count.between?(0, MAX_RETRIES)
+
+      raise ArgumentError, "retries must be an Integer from 0 to #{MAX_RETRIES}, got #{count.inspect}"
+    end
+
     # faraday-retry's options: retries of RETRY_STATUSES only (not timeouts),
     # waiting Retry-After or 1s, 2s, 4s..., at most max_retry_wait. A longer
     # Retry-After isn't waited: the error is raised at once.
@@ -192,16 +210,16 @@ module SteamApiClient
     def retry_options
       count = retries
       max_wait = max_retry_wait
-      unless count.is_a?(Integer) && count >= 0
-        raise ArgumentError, "retries must be an Integer of 0 or more, got #{count.inspect}"
-      end
+      validate_retries(count)
       unless max_wait.is_a?(Numeric) && max_wait >= 0
         raise ArgumentError, "max_retry_wait must be a number of seconds of 0 or more, got #{max_wait.inspect}"
       end
       return if count.zero?
 
       {
-        max: count, interval: 1, backoff_factor: 2, max_interval: max_wait,
+        max: count, interval: 1, interval_randomness: 0.5, backoff_factor: 2, max_interval: max_wait,
+        # Both header slots use the same parser. Only Retry-After should affect the wait.
+        rate_limit_reset_header: "Retry-After",
         retry_statuses: RETRY_STATUSES, exceptions: [::Faraday::RetriableResponse]
       }
     end
