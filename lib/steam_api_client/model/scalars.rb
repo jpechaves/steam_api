@@ -6,7 +6,7 @@ module SteamApiClient
     module Scalars
       TYPES = %i[integer float number string boolean].freeze
       INTEGER = /\A-?\d+\z/
-      FLOAT = /\A-?\d+(\.\d+)?\z/
+      FLOAT = /\A[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?\z/
 
       def self.method_for(type)
         raise ArgumentError, "unknown type #{type.inspect}" unless TYPES.include?(type)
