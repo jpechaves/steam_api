@@ -7,7 +7,7 @@ module SteamApiClient
     # The API token in a request URL's query string
     API_KEY_PARAM = /(?<=[?&]key=)[^&\s"'<>]*/
 
-    # Redacts the API token in text: any ?key= parameter, and the token itself
+    # Redacts the API token in text: any `key=` parameter of a URL, and the token itself
     # wherever it appears (as it is or URL-encoded)
     # @param [String] text
     # @param [String, nil] token
@@ -66,7 +66,7 @@ module SteamApiClient
     # Sends the request through the client's Faraday connection, turning
     # Faraday's network errors into the gem's errors (the original is #cause,
     # or a redacted copy when it shows the API token).
-    # Every Steam endpoint is a GET, with its params in the query string.
+    # Every endpoint of the gem is a GET, with its params in the query string.
     def perform
       client.request_connection.run_request(:get, url, nil, nil) do |request|
         request_options.each { |option, value| request.options.public_send(:"#{option}=", value) }

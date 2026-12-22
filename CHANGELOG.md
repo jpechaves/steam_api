@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `retry_after` on `HttpTooManyRequests` and `HttpServiceUnavailable` returns `nil` instead of raising `NoMethodError` when the error was built without a response, e.g. in your own specs (#234).
 - `#to_json` works on a model whose file was required on its own, without the rest of the gem (#235).
 - `inspect` on a client or configuration shows an empty API token as `api_token=nil`, like `Configuration#to_h`, instead of `[REDACTED]`. The gem description on RubyGems lists every group of endpoints (#241).
+- The gem's documentation link on RubyGems opens its docs on gemdocs.org instead of a page that doesn't exist, and the API docs are corrected: `timeout` limits each read with `:net_http`, not the whole request (#258).
 
 ## [1.11.0] - 2026-12-21
 

@@ -4,6 +4,7 @@ module SteamApiClient
   # One Steam endpoint, declared in SteamApiClient::Endpoints. Turns the keyword
   # arguments given to its requestor's #retrieve into the request's query params.
   class Endpoint
+    # The Steam Web API and the Storefront API
     APIS = %i[web store].freeze
 
     # Reads the value at a path of keys, nil when a key is missing
@@ -13,6 +14,8 @@ module SteamApiClient
         freeze
       end
 
+      # @param [Hash] json the parsed response body, with symbol keys
+      # @return [Object, nil] the value, as Steam sends it
       # @raise [Model::Error] when the path goes through something that isn't an object
       def call(json)
         @keys.reduce(json) do |object, key|
@@ -26,13 +29,14 @@ module SteamApiClient
     attr_reader :name, :path, :api, :params, :returns, :at
 
     # @param [Symbol] name the client method, e.g. :player_level
-    # @param [String] path Web API: "<interface>/<method>/<version>/"; Storefront: "<method>/"
-    # @param returns what #retrieve returns, as a Model type: a model, [model] for a list, or :integer
-    # @param [Array<Symbol>, #call] at where the result is in Steam's JSON: a path of keys, or a callable
-    #   that takes the JSON (the result is nil when a key is missing)
+    # @param [String] path Web API: `<interface>/<method>/<version>/`; Storefront: `<method>/`
+    # @param [Class, Symbol, Array] returns what #retrieve returns, as a Model type: a model, [model] for a list, or :integer
+    # @param [Array<Symbol>, #call] at where the result is in Steam's JSON: a path of keys (nil when one
+    #   is missing, the whole JSON when empty), or a callable that takes the JSON
     # @param [Symbol] api :web (api.steampowered.com) or :store (store.steampowered.com/api)
     # @param [Boolean] key whether Steam needs the API key
     # @param [Hash{Symbol => Param}] params the keyword arguments of #retrieve, in query order
+    # @raise [ArgumentError] on an unknown api
     def initialize(name, path, returns:, at: [], api: :web, key: true, params: {})
       raise ArgumentError, "api must be :web or :store, got #{api.inspect}" unless APIS.include?(api)
 
@@ -46,6 +50,7 @@ module SteamApiClient
       freeze
     end
 
+    # @return [Boolean] whether Steam needs the API key
     def key?
       @key
     end
@@ -69,6 +74,7 @@ module SteamApiClient
     # The result of a call, from Steam's JSON. Steam answers with an empty object when
     # the data isn't visible (e.g. a private profile), which is nil, or [] for lists.
     # @param [Hash] json the parsed response body, with symbol keys
+    # @return [Data, Array, Integer, nil]
     # @raise [Model::Error] if the JSON doesn't match the result's type
     def result(json)
       value = at.call(json)

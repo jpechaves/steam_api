@@ -9,6 +9,11 @@ module SteamApiClient
 
       attr_reader :name, :type
 
+      # @param [Symbol] name the model's reader
+      # @param [Class, Symbol, Array] type see {Model}
+      # @param [Symbol, Array<Symbol>] from Steam's key, or a path of keys
+      # @param [Boolean] optional whether Steam may leave the key out
+      # @param [Object] default the value used when Steam leaves the key out or sends null
       def initialize(name, type, from: name, optional: false, default: nil)
         @name = name
         @type = Model.frozen_copy(type)
@@ -19,7 +24,7 @@ module SteamApiClient
       end
 
       # @param [Hash] json the model's JSON object
-      # @return the converted value
+      # @return [Object, nil] the converted value
       # @raise [Model::Error] naming the field
       def read(json)
         value = dig(json)

@@ -2,8 +2,10 @@
 
 module SteamApiClient
   class Endpoint
-    # A query param: checks and converts the value given to #retrieve
+    # A query param: checks and converts the value given to #retrieve. Each of TYPES has a
+    # shortcut, e.g. `Param.integer(default: 20)` for `Param.new(:integer, default: 20)`.
     class Param
+      # What #retrieve accepts for the param. Lists take an Array.
       TYPES = %i[integer integer_list string string_list boolean].freeze
       NO_DEFAULT = Object.new.freeze
       private_constant :NO_DEFAULT
@@ -16,10 +18,11 @@ module SteamApiClient
 
       # @param [Symbol] type one of TYPES
       # @param [Symbol, nil] as the name Steam uses for the param, when it differs
-      # @param default the value used when the keyword isn't given. Without one, the keyword is required.
+      # @param [Object] default the value used when the keyword isn't given. Without one, the keyword is required.
       #   With nil, the param is only sent when it's given.
       # @param [Array, nil] in the only values allowed
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
+      # @raise [ArgumentError] on an unknown type, or a max for a param that isn't a list
       def initialize(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
         raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !type.end_with?("_list")
@@ -32,11 +35,14 @@ module SteamApiClient
         freeze
       end
 
+      # @return [Boolean] whether #retrieve needs the keyword
       def required?
         default.equal?(NO_DEFAULT)
       end
 
-      # @return the value as sent to Steam
+      # @param [Symbol] name the keyword, for the error messages
+      # @param [Object] value the value given to #retrieve
+      # @return [Integer, String, Boolean] the value as sent to Steam
       # @raise [ArgumentError] if the value has the wrong type or isn't allowed
       def convert(name, value)
         converted = send(:"convert_#{type}", name, value)

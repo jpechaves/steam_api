@@ -1,19 +1,18 @@
 # frozen_string_literal: true
 
 module SteamApiClient
+  # The errors a call to Steam can raise
   module Errors
-    # Error class that wraps an Api request failed
-    #
+    # Raised when Steam answers with an error status. The statuses below have their own
+    # subclass; any other is a plain ApiError.
     class ApiError < ::StandardError
+      # The most characters of the body shown in the message
       BODY_LIMIT = 512
       TRUNCATION_MARKER = "... (truncated)"
 
-      # Initializes a request API custom error
-      # @param [SteamApiClient::Response, nil] response Http response wrapper, nil when
-      #   the request failed without one (e.g. it timed out)
-      # @param [String, nil] message Overrides the message built from the response
-      # @return A new instance of ApiError
-      #
+      # @param [SteamApiClient::Response, nil] response Steam's answer, nil when there was
+      #   none (the request timed out)
+      # @param [String, nil] message replaces the message built from the response
       def initialize(response = nil, message = nil)
         @http_status_code = response&.status_code
         @response = response
@@ -38,22 +37,22 @@ module SteamApiClient
     # Raised when the request times out (no response), or when Steam answers 408
     class HttpTimeout < ApiError; end
 
-    # status_code: 400
+    # Steam answered 400 (Bad Request)
     class HttpBadRequest < ApiError; end
 
-    # status_code: 401
+    # Steam answered 401 (Unauthorized)
     class HttpUnauthorized < ApiError; end
 
-    # status_code: 403
+    # Steam answered 403 (Forbidden)
     class HttpForbidden < ApiError; end
 
-    # status_code: 404
+    # Steam answered 404 (Not Found)
     class HttpNotFound < ApiError; end
 
-    # status_code: 500
+    # Steam answered 500 (Internal Server Error)
     class HttpInternalServerError < ApiError; end
 
-    # Reads the Retry-After header of rate limited / unavailable responses
+    # Reads the Retry-After header of 429 and 503 answers
     module RetryAfter
       # Seconds to wait before retrying. Retry-After is either a number of
       # seconds or an HTTP date.
@@ -69,23 +68,23 @@ module SteamApiClient
       end
     end
 
-    # status_code: 429. Steam rate limits frequent requests.
+    # Steam answered 429 (Too Many Requests): it rate limits frequent requests
     class HttpTooManyRequests < ApiError
       include RetryAfter
     end
 
-    # status_code: 451. Steam is legally unable to serve the resource.
+    # Steam answered 451 (Unavailable For Legal Reasons)
     class HttpUnavailableForLegalReasons < ApiError; end
 
-    # status_code: 502
+    # Steam answered 502 (Bad Gateway)
     class HttpBadGateway < ApiError; end
 
-    # status_code: 503
+    # Steam answered 503 (Service Unavailable)
     class HttpServiceUnavailable < ApiError
       include RetryAfter
     end
 
-    # status_code: 504. A gateway or proxy timed out waiting for Steam.
+    # Steam answered 504 (Gateway Timeout): a gateway or proxy timed out waiting for Steam
     class HttpGatewayTimeout < ApiError; end
   end
 end

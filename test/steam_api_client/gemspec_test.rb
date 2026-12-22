@@ -24,7 +24,7 @@ class GemspecTest < SteamApiClient::Test
     expected = {
       "changelog_uri" => "https://github.com/jpechaves/steam_api/blob/main/CHANGELOG.md",
       "bug_tracker_uri" => "https://github.com/jpechaves/steam_api/issues",
-      "documentation_uri" => "https://rubydoc.info/gems/steam_api_client"
+      "documentation_uri" => "https://gemdocs.org/gems/steam_api_client/latest"
     }
 
     assert_equal expected, GEMSPEC.metadata.slice(*expected.keys)

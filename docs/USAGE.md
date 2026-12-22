@@ -31,7 +31,7 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | Setting | Default | Meaning |
 |---|---|---|
 | `api_token` | `nil` | Steam Web API key |
-| `timeout` | `10` | Seconds for the whole request |
+| `timeout` | `10` | Seconds to wait for Steam's answer. With `:net_http` this limits each read, so an answer that arrives slowly can take longer in total |
 | `connect_timeout` | `5` | Seconds to open the connection |
 | `adapter` | `:net_http` | [Faraday adapter](https://lostisland.github.io/faraday/#/adapters/index); add its gem to your Gemfile |
 | `retries` | `0` | How many times to retry a `429`, `502`, `503` or `504` answer (see [Retrying](#retrying)) |
@@ -319,7 +319,7 @@ client.app_details.retrieve(appid: 440).platforms
 
 #### `package_details`
 
-A package (a bundle, or a "sub" such as an edition or a license) in the store, or `nil` when it's unavailable. Storefront API, no key needed. Takes one `packageid:` (Steam rejects several at once), and `country_code:` / `locale:` like `app_details`. Package IDs are in `app_details`' `packages` and `package_groups`.
+A package (what Steam calls a "sub", such as an edition, a license or several games sold together) in the store, or `nil` when it's unavailable. Storefront API, no key needed. Takes one `packageid:` (Steam rejects several at once), and `country_code:` / `locale:` like `app_details`. Package IDs are in `app_details`' `packages` and `package_groups`.
 
 ```ruby
 package = client.package_details.retrieve(packageid: 469)

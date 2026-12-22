@@ -13,8 +13,8 @@ module SteamApiClient
     Controller: Model.define(full_gamepad: :boolean)
   }
 
-  # A package (a bundle or a sub) in the store, from `package_details`. Every
-  # field is nil when Steam leaves it out.
+  # A package (what Steam calls a sub) in the store, from `package_details`. Steam can
+  # leave out every field but the ID: apps is then [], and the others nil.
   # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#packagedetails
   PackageDetails = Model.define(
     package_id: [:integer, from: :packageid],
