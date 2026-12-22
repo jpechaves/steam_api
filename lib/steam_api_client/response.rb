@@ -49,8 +49,10 @@ module SteamApiClient
       parse_body.tap do |json|
         raise Model::Error, "expected a JSON object, got #{json.class}" unless json.is_a?(Hash)
       end
-    rescue JSON::ParserError, Model::Error
+    rescue Model::Error
       raise Errors::ResponseParseError.new(self, endpoint)
+    rescue JSON::ParserError => error
+      raise Errors::ResponseParseError.new(self, endpoint), cause: safe_parser_error(error)
     end
 
     # The endpoint's result, built from the JSON body
@@ -82,6 +84,17 @@ module SteamApiClient
       return symbolize_json(body) if body.is_a?(Hash) || body.is_a?(Array)
 
       ::JSON.parse(body.to_s, symbolize_names: true, allow_duplicate_key: true)
+    end
+
+    # The parser's message quotes part of the body, how much depends on the json version,
+    # so it can show only a piece of the token. Hidden whenever the body has the token.
+    def safe_parser_error(error)
+      text = body.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?")
+      return error unless request.is_a?(Request) && request.redact(text) != text
+
+      error.class.new("invalid JSON (details hidden: the body shows the API token)").tap do |copy|
+        copy.set_backtrace(error.backtrace)
+      end
     end
 
     def symbolize_json(value)
