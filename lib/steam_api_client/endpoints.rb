@@ -199,7 +199,9 @@ module SteamApiClient
           # Include each game's name and icon
           include_appinfo: param.boolean(default: false),
           # Include free games the player has played
-          include_played_free_games: param.boolean(default: false)
+          include_played_free_games: param.boolean(default: false),
+          # Only these apps
+          appids_filter: param.indexed_integer_list(default: nil)
         }
       ),
 

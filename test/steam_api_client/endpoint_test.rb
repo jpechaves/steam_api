@@ -104,6 +104,31 @@ class EndpointTest < SteamApiClient::Test
     [param.allowed, param.allowed.first, param.default, param.default.first].each { |value| assert_predicate value, :frozen? }
   end
 
+  def test_query_sends_an_indexed_list_as_one_param_per_item
+    endpoint = Endpoint.new(:x, "I/M/v1/", returns: :integer, params: {
+      ids: Param.indexed_integer_list(as: :appids_filter, default: nil), flag: Param.boolean(default: false)
+    })
+
+    assert_equal({"appids_filter[0]": 440, "appids_filter[1]": 570, flag: false}, endpoint.query(ids: [440, "570"]))
+    assert_equal({flag: false}, endpoint.query({}))
+    assert_equal({flag: false}, endpoint.query(ids: nil))
+  end
+
+  # Without items nothing would be sent, and Steam would answer as if there were no filter
+  def test_indexed_lists_reject_an_empty_list
+    param = Param.indexed_integer_list(default: nil)
+
+    assert_argument_error("ids must have at least 1 item") { param.convert(:ids, []) }
+  end
+
+  def test_indexed_lists_check_their_items_and_size
+    param = Param.indexed_integer_list(max: 2)
+
+    assert_argument_error("ids must be an Array, got 440") { param.convert(:ids, 440) }
+    assert_argument_error('ids must be an Integer, got "x"') { param.convert(:ids, ["x"]) }
+    assert_argument_error("ids must have at most 2 items, got 3") { param.convert(:ids, [1, 2, 3]) }
+  end
+
   def test_param_only_takes_max_for_lists
     assert_argument_error("max is only for lists, not :integer") { Param.integer(max: 1) }
   end

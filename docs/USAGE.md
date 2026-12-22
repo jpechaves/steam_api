@@ -205,6 +205,14 @@ library.games.first
 library.games.sum(&:playtime_forever) / 60 # hours played
 ```
 
+`appids_filter:` limits the answer to the apps you list, e.g. to check whether a player owns a game:
+
+```ruby
+client.player_owned_games.retrieve(steamid: 76561198000000001, appids_filter: [440, 570])
+```
+
+An empty list raises `ArgumentError`, because Steam would read it as no filter. Keep it to about 250 apps per call: each one adds to the URL, and Steam rejects URLs over about 8 KB.
+
 `SteamApiClient::Game` fields: `app_id`, `name`, `img_icon_url`, `playtime_forever`, `playtime_2weeks`, `has_community_visible_stats`, `has_leaderboards`, `content_descriptor_ids`, `playtime_windows_forever`, `playtime_mac_forever`, `playtime_linux_forever`, `rtime_last_played`. Playtimes are in minutes. `playtime_2weeks` is only sent for games played recently, and Steam no longer sends the per-platform playtimes or `rtime_last_played` for most libraries.
 
 #### `player_recent_games`
