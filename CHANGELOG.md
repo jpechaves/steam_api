@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A subclass of a model inherits its fields, so `from_json` and `fields` work on it (#224).
+
 ## [1.11.0] - 2026-12-21
 
 ### Fixed
