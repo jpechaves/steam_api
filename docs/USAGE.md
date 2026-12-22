@@ -318,7 +318,13 @@ client.app_details.retrieve(appid: 440).platforms
 # => #<data SteamApiClient::Platforms windows=true, mac=false, linux=true>
 ```
 
-`SteamApiClient::AppDetails` fields: `app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements` / `mac_requirements` / `linux_requirements` (`AppDetails::Requirements`: `minimum`, `recommended`, as HTML), `developers`, `publishers`, `price_overview` (`AppDetails::Price`, in cents; `nil` for free apps), `packages`, `package_groups` (`AppDetails::PackageGroup` with `subs`: `AppDetails::Package`), `platforms`, `metacritic` (`score`, `url`), `categories` and `genres` (`id`, `description`), `screenshots`, `movies` (`AppDetails::Movie` with DASH and HLS streams), `recommendations` (the number of user reviews), `achievements` (`total`, `highlighted`), `release_date` (`coming_soon`, `date`), `support_info` (`url`, `email`), `background`, `background_raw`, `content_descriptors` (`ids`, `notes`).
+`SteamApiClient::AppDetails` fields: `app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements` / `mac_requirements` / `linux_requirements` (`AppDetails::Requirements`: `minimum`, `recommended`, as HTML), `developers`, `publishers`, `price_overview` (`AppDetails::Price`, in cents; `nil` for free apps), `packages`, `package_groups` (`AppDetails::PackageGroup` with `subs`: `AppDetails::Package`), `platforms`, `metacritic` (`score`, `url`), `categories` and `genres` (`id`, `description`), `screenshots`, `movies` (`AppDetails::Movie` with DASH and HLS streams), `recommendations` (the number of user reviews), `achievements` (`total`, `highlighted`), `release_date` (`coming_soon`, `date`), `support_info` (`url`, `email`), `background`, `background_raw`, `content_descriptors` (`ids`, `notes`), `controller_support` (e.g. `"full"`), `capsule_image` (231x87) and `capsule_image_v5` (184x69), `legal_notice`, `reviews` (press quotes chosen by the publisher, as HTML).
+
+The age ratings (ESRB, PEGI, USK...) aren't a field, because the boards and their keys vary by app. Read them with `retrieve_raw`:
+
+```ruby
+client.app_details.retrieve_raw(appid: 620, filters: ["ratings"]).dig(:"620", :data, :ratings, :usk) # => {rating: "12"}
+```
 
 #### `package_details`
 
@@ -594,7 +600,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::AppDetails`
 
-`app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements`, `mac_requirements`, `linux_requirements`, `developers`, `publishers`, `price_overview`, `packages`, `package_groups`, `platforms`, `metacritic`, `categories`, `genres`, `screenshots`, `movies`, `recommendations`, `achievements`, `release_date`, `support_info`, `background`, `background_raw`, `content_descriptors`
+`app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements`, `mac_requirements`, `linux_requirements`, `developers`, `publishers`, `price_overview`, `packages`, `package_groups`, `platforms`, `metacritic`, `categories`, `genres`, `screenshots`, `movies`, `recommendations`, `achievements`, `release_date`, `support_info`, `background`, `background_raw`, `content_descriptors`, `controller_support`, `capsule_image`, `capsule_image_v5`, `legal_notice`, `reviews`
 
 #### `SteamApiClient::AppDetails::Achievements`
 
