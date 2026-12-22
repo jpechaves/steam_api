@@ -36,6 +36,16 @@ class ConfigurationTest < SteamApiClient::Test
     assert_equal({api_token: "[REDACTED]", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
 
+  def test_shows_an_empty_token_as_none_in_to_h_and_inspect
+    ["", nil].each do |token|
+      @config.api_token = token
+
+      assert_nil @config.to_h[:api_token]
+      assert_includes @config.inspect, "api_token=nil"
+      assert_includes SteamApiClient::Client.new(api_token: token).inspect, "api_token=nil"
+    end
+  end
+
   def test_token_predicate_reports_whether_a_usable_token_is_configured
     refute @config.token?
 

@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Response#to_h` always returns a Hash: a body that is JSON but not an object, such as `[]` or `null`, is now `{}` instead of an Array, `nil` or another value (#157).
 - `retry_after` on `HttpTooManyRequests` and `HttpServiceUnavailable` returns `nil` instead of raising `NoMethodError` when the error was built without a response, e.g. in your own specs (#234).
 - `#to_json` works on a model whose file was required on its own, without the rest of the gem (#235).
+- `inspect` on a client or configuration shows an empty API token as `api_token=nil`, like `Configuration#to_h`, instead of `[REDACTED]`. The gem description on RubyGems lists every group of endpoints (#241).
 
 ## [1.11.0] - 2026-12-21
 

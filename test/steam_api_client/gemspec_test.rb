@@ -36,6 +36,14 @@ class GemspecTest < SteamApiClient::Test
     assert_includes GEMSPEC.description, "faraday-retry"
   end
 
+  def test_describes_every_group_of_endpoints
+    [
+      "player summaries", "friends", "levels", "badges", "bans", "owned", "achievements", "stats", "wishlists", "followed games",
+      "vanity URLs", "app list", "news", "schemas", "global achievements", "current players",
+      "app and package details", "DLC", "store search", "featured"
+    ].each { |topic| assert_includes GEMSPEC.description, topic }
+  end
+
   def test_allows_pushes_to_rubygems_only
     assert_equal "https://rubygems.org", GEMSPEC.metadata["allowed_push_host"]
   end

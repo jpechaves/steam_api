@@ -10,9 +10,12 @@ Gem::Specification.new do |spec|
 
   spec.summary = "A ruby client to fetch from the public Steam Web API"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
-    A Ruby client for the Steam Web API (player summaries, friends, owned and recent games,
-    achievements, stats, levels, vanity URLs, app news, current players) and the Storefront API
-    (app details). Results come back as plain Ruby Data objects with snake_case fields, and HTTP failures as specific error classes. Its HTTP layer uses Faraday with faraday-retry.
+    A Ruby client for the Steam Web API (player summaries, friends, levels, badges, bans, owned
+    and recent games, achievements, stats, wishlists, followed games, vanity URLs, the app list,
+    app news, app schemas, global achievements, current players) and the Storefront API (app and
+    package details, DLC, store search, featured apps and categories). Results come back as plain
+    Ruby Data objects with snake_case fields, and HTTP failures as specific error classes.
+    Its HTTP layer uses Faraday with faraday-retry.
   DESCRIPTION
   spec.homepage = "https://github.com/jpechaves/steam_api"
   spec.license = "MIT"
