@@ -57,9 +57,9 @@ module SteamApiClient
     module RetryAfter
       # Seconds to wait before retrying. Retry-After is either a number of
       # seconds or an HTTP date.
-      # @return [Integer, nil] nil when the header is missing or invalid
+      # @return [Integer, nil] nil when there's no response, or its header is missing or invalid
       def retry_after
-        value = response.headers&.[]("Retry-After").to_s.strip
+        value = response&.headers&.[]("Retry-After").to_s.strip
         return Integer(value, 10) if value.match?(/\A\d+\z/)
         return if value.empty?
 
