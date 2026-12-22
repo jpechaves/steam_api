@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `player_bans` lists each ban in `bans`: the apps it covers, when it started, and its type and provider. It is `[]` when Steam does not send the list. If your specs build a `PlayerBan` with `new`, pass `bans:` too (#171).
+
 ## [1.12.0] - 2026-12-22
 
 ### Fixed

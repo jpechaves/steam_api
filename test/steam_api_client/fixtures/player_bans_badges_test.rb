@@ -10,7 +10,7 @@ class PlayerBansBadgesFixtureTest < SteamApiClient::Test
     assert_all_kind_of SteamApiClient::PlayerBan, bans
     assert_equal SteamApiClient::PlayerBan.new(
       steam_id: 76561197960435530, community_banned: false, vac_banned: false, number_of_vac_bans: 0,
-      days_since_last_ban: 0, number_of_game_bans: 0, economy_ban: "none"
+      days_since_last_ban: 0, number_of_game_bans: 0, economy_ban: "none", bans: []
     ), bans.first
   end
 
@@ -19,6 +19,24 @@ class PlayerBansBadgesFixtureTest < SteamApiClient::Test
 
     assert_attributes result[1], steam_id: 76561198000000001, vac_banned: true, number_of_vac_bans: 1, days_since_last_ban: 2032
     assert_attributes result[2], community_banned: true, vac_banned: false, number_of_game_bans: 1, days_since_last_ban: 2695
+  end
+
+  def test_get_player_bans_parses_the_list_of_bans
+    clean, banned = parse_steam_fixture("player_bans_detailed", :player_bans)
+
+    assert_empty clean.bans
+    assert_equal [SteamApiClient::PlayerBan::Ban.new(
+      app_id_min: 60, app_id_max: 60, ban_start_time: 1780525984, ban_type: 2, ban_provider_id: 0
+    )], banned.bans
+  end
+
+  # Valve doesn't document the ban's keys, so a missing one mustn't fail the whole call
+  def test_get_player_bans_reads_the_ban_details_steam_leaves_out_as_nil
+    json = JSON.parse(steam_fixture("player_bans_detailed"))
+    json["players"].last["bans"] = [{"AppIdMin" => 60}]
+
+    ban = parse_steam_body(JSON.generate(json), :player_bans).last.bans.first
+    assert_attributes ban, app_id_min: 60, app_id_max: nil, ban_start_time: nil, ban_type: nil, ban_provider_id: nil
   end
 
   def test_get_badges_parses_the_level_progress
