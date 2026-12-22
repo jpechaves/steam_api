@@ -6,10 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-21
+
 ### Fixed
 
 - `Model::Scalars.to_float` and `to_number` now accept scientific notation, leading plus signs, and leading decimals in numeric strings (#231).
-- `app_details` and `package_details` now raise `Errors::ResponseParseError` on malformed response envelopes and preserve the outer ID when `data` sends a null ID; `app_dlc` parses string status in base 10 and omits raw values from `Model::Error` (#232).
+- `app_details` and `package_details` now raise `Errors::ResponseParseError` on malformed response envelopes instead of returning `nil`, and preserve the outer ID when `data` sends a null ID; `app_dlc` parses string status in base 10 and omits raw values from `Model::Error` (#232).
 
 ### Security
 
@@ -307,7 +309,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/jpechaves/steam_api/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/jpechaves/steam_api/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/jpechaves/steam_api/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jpechaves/steam_api/compare/v1.7.0...v1.8.0
