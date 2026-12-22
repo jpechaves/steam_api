@@ -12,5 +12,6 @@ They are **anonymized and trimmed** before being committed:
 - Long lists (friends, games, achievements, stats) are cut down to a few entries, keeping at
   least one entry for every field variant Steam sent.
 - `*_private.json` files are the responses for a private profile, kept as received.
+- `player_summaries_in_game.json` is written by hand, not recorded: it follows Steam's field names, with made-up values.
 
 The API key is never part of a response, and fixtures must not contain it.

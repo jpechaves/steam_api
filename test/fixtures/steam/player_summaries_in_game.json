@@ -1,0 +1,41 @@
+{
+  "response": {
+    "players": [
+      {
+        "steamid": "76561198000000001",
+        "communityvisibilitystate": 3,
+        "profilestate": 1,
+        "personaname": "Example Player",
+        "profileurl": "https://steamcommunity.com/profiles/76561198000000001/",
+        "avatar": "https://avatars.steamstatic.com/0000000000000000000000000000000000000000.jpg",
+        "avatarmedium": "https://avatars.steamstatic.com/0000000000000000000000000000000000000000_medium.jpg",
+        "avatarfull": "https://avatars.steamstatic.com/0000000000000000000000000000000000000000_full.jpg",
+        "avatarhash": "0000000000000000000000000000000000000000",
+        "personastate": 1,
+        "gameid": "440",
+        "gameextrainfo": "Team Fortress 2",
+        "gameserverip": "192.0.2.10:27015",
+        "lobbysteamid": "109775240000000001",
+        "loccountrycode": "US",
+        "locstatecode": "CA",
+        "loccityid": 1
+      },
+      {
+        "steamid": "76561198000000002",
+        "communityvisibilitystate": 3,
+        "profilestate": 1,
+        "personaname": "Example Player 2",
+        "profileurl": "https://steamcommunity.com/profiles/76561198000000002/",
+        "avatar": "https://avatars.steamstatic.com/0000000000000000000000000000000000000000.jpg",
+        "avatarmedium": "https://avatars.steamstatic.com/0000000000000000000000000000000000000000_medium.jpg",
+        "avatarfull": "https://avatars.steamstatic.com/0000000000000000000000000000000000000000_full.jpg",
+        "avatarhash": "0000000000000000000000000000000000000000",
+        "personastate": 1,
+        "gameid": "12345678901234567890",
+        "gameextrainfo": "A Non-Steam Game",
+        "loccountrycode": "BR",
+        "locstatecode": "05"
+      }
+    ]
+  }
+}

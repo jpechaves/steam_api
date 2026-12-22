@@ -36,6 +36,17 @@ module SteamApiClient
     # ISO 3166 country code
     country_code: [:string, from: :loccountrycode, optional: true],
     # The player's primary group (a group SteamID)
-    primary_clan_id: [:integer, from: :primaryclanid, optional: true]
+    primary_clan_id: [:integer, from: :primaryclanid, optional: true],
+    # The game being played now, and its name. A non-Steam game has a 64 bit ID that isn't an app ID.
+    game_id: [:integer, from: :gameid, optional: true],
+    game_extra_info: [:string, from: :gameextrainfo, optional: true],
+    # The game server the player is on, as "ip:port"
+    game_server_ip: [:string, from: :gameserverip, optional: true],
+    # The lobby the player is in (a lobby SteamID)
+    lobby_steam_id: [:integer, from: :lobbysteamid, optional: true],
+    # State or region code within the country, e.g. "CA"
+    state_code: [:string, from: :locstatecode, optional: true],
+    # Steam's own ID for the city
+    city_id: [:integer, from: :loccityid, optional: true]
   )
 end
