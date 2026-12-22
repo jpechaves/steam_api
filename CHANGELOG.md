@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-22
+
 ### Added
 
 - `player_summaries` tells what each player is playing now (`game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`) and their `state_code` and `city_id`. Each is `nil` when Steam leaves it out. If your specs build a `PlayerSummary` with `new`, pass the new fields too (#170).
@@ -330,7 +332,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/jpechaves/steam_api/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/jpechaves/steam_api/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/jpechaves/steam_api/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/jpechaves/steam_api/compare/v1.9.0...v1.10.0
