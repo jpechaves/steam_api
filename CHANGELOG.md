@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - A subclass of a model inherits its fields, so `from_json` and `fields` work on it (#224).
+- A subclass of `Client` shares the global configuration instead of having none, so `configure` and the settings work on it (#225). Two effects to know about: a subclass that set up its own configuration, with `reset_config!` or its own `@config`, now shares the global one (override `self.config` to keep it separate), and `reset_config!` on a subclass resets the settings of every client.
 
 ## [1.11.0] - 2026-12-21
 

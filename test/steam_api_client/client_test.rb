@@ -14,6 +14,16 @@ class ClientTest < SteamApiClient::Test
     assert_equal API_KEY, Client.new(api_token: API_KEY).api_token
   end
 
+  def test_subclasses_share_the_global_configuration
+    subclass = Class.new(Client)
+    subclass.configure { |config| config.api_token = API_KEY }
+
+    assert_same Client.config, subclass.config
+    assert_equal API_KEY, subclass.new.api_token
+    subclass.reset_config!
+    assert_nil Client.config.api_token
+  end
+
   def test_api_token_falls_back_to_the_configured_token
     Client.configure { |config| config.api_token = API_KEY }
 
