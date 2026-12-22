@@ -146,4 +146,24 @@ class TokenRedactionTest < SteamApiClient::Test
     refute_includes error.full_message, TOKEN
     assert_redacted error.response.inspect
   end
+
+  def test_parse_errors_hide_the_parser_message_when_the_body_has_the_token
+    [TOKEN, %({"a": #{TOKEN}}), %({"a":1 #{TOKEN}}), "Invalid key #{TOKEN}", "\xFF#{TOKEN}"].each do |body|
+      stub_request(:get, URL).to_return(status: 200, body: body)
+
+      error = assert_raises(SteamApiClient::Errors::ResponseParseError) { request.run.result }
+
+      assert_kind_of JSON::ParserError, error.cause
+      assert_equal "invalid JSON (details hidden: the body shows the API token)", error.cause.message
+      refute_includes error.full_message, "SECRET", body
+    end
+  end
+
+  def test_parse_errors_keep_the_parser_message_when_the_body_has_no_token
+    stub_request(:get, URL).to_return(status: 200, body: "not json")
+
+    error = assert_raises(SteamApiClient::Errors::ResponseParseError) { request.run.result }
+
+    assert_equal assert_raises(JSON::ParserError) { JSON.parse("not json") }.message, error.cause.message
+  end
 end

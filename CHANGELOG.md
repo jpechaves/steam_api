@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Security
 
 - Redact the API token, with or without `key=` before it, in the messages of HTTP errors that echo it and in the whole `#cause` chain of `ConnectionError`/`HttpTimeout`, and bound `Request::API_KEY_PARAM` at whitespace and HTML/quote delimiters (#233).
+- `ResponseParseError#cause` no longer quotes the API token when Steam answers with invalid JSON that contains it.
 
 ## [1.10.0] - 2026-12-17
 
