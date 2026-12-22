@@ -37,12 +37,12 @@ module SteamApiClient
       raise ArgumentError, "api must be :web or :store, got #{api.inspect}" unless APIS.include?(api)
 
       @name = name
-      @path = path.freeze
-      @returns = returns
+      @path = Model.frozen_copy(path)
+      @returns = Model.frozen_copy(returns)
       @at = at.respond_to?(:call) ? at : KeyPath.new(at)
       @api = api
       @key = key
-      @params = params.freeze
+      @params = params.dup.freeze
       freeze
     end
 

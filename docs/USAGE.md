@@ -124,7 +124,7 @@ client.player_level.retrieve(steamid: 76561197960435530) # => 32
 ```
 
 - Missing or unknown arguments raise `ArgumentError` with Ruby's own messages (`missing keyword: :steamid`, `unknown keyword: :steam_id`).
-- Values are checked: IDs must be Integers (numeric strings like `"76561197960435530"` are accepted), lists must be Arrays. Anything else raises `ArgumentError`, e.g. `steamid must be an Integer, got "robin"`.
+- Values are checked: IDs must be Integers (numeric strings like `"76561197960435530"` are accepted), lists must be Arrays. Anything else raises `ArgumentError`, e.g. `steamid must be an Integer, got "robin"`. So does a list item with a comma in it: pass `["basic", "price_overview"]`, not `["basic,price_overview"]`.
 - `retrieve_raw` takes the same arguments and returns Steam's JSON untouched (with symbol keys), for fields the gem doesn't expose:
 
   ```ruby
