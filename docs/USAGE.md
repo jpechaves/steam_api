@@ -156,9 +156,12 @@ player.avatar_full                # => "https://avatars.steamstatic.com/..._full
 player.persona_state              # => 0 (0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 looking to trade, 6 looking to play)
 player.community_visibility_state # => 3 (3 public, 1 not visible to you)
 player.country_code               # => "US", or nil when not public
+player.game_extra_info            # => "Team Fortress 2", or nil when not in a game
 ```
 
-`SteamApiClient::PlayerSummary` fields: `steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`. Everything after `community_visibility_state` is `nil` when the profile (or that part of it) isn't public. Times are unix timestamps.
+`SteamApiClient::PlayerSummary` fields: `steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`, `game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`, `state_code`, `city_id`. Everything after `community_visibility_state` is `nil` when the profile (or that part of it) isn't public. Times are unix timestamps.
+
+`game_id` and `game_extra_info` are the ID and name of the game being played now, `nil` when the player isn't in one. A non-Steam game has a 64 bit `game_id` that isn't an app ID. `state_code` is a String such as `"CA"`.
 
 #### `player_steamid`
 
@@ -781,7 +784,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::PlayerSummary`
 
-`steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`
+`steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`, `game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`, `state_code`, `city_id`
 
 #### `SteamApiClient::RecentGames`
 
