@@ -28,7 +28,8 @@ if __FILE__ == $0
   output, status = Open3.capture2("git", "diff", "--name-only", "#{base}...#{head}")
   abort_with_message("❌ git diff #{base}...#{head} failed") unless status.success?
 
-  labels = JSON.parse(ENV.fetch("PR_LABELS", "[]"))
+  labels = ENV["PR_LABELS"].to_s.strip
+  labels = labels.empty? ? [] : JSON.parse(labels)
   result = ChangelogCheck.call(changed_files: output.lines.map(&:strip), labels: labels)
 
   print_message(result.ok? ? "✅ #{result.message}" : "❌ #{result.message}")
