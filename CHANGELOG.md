@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `player_summaries` tells what each player is playing now (`game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`) and their `state_code` and `city_id`. Each is `nil` when Steam leaves it out. If your specs build a `PlayerSummary` with `new`, pass the new fields too (#170).
 - `app_details` returns `controller_support`, `capsule_image`, `capsule_image_v5`, `legal_notice` and `reviews` (press quotes). Each is `nil` when Steam leaves it out. If your specs build an `AppDetails` with `new`, pass the new fields too (#169).
+- `player_bans` lists each ban in `bans`: the apps it covers, when it started, and its type and provider. It is `[]` when Steam does not send the list. If your specs build a `PlayerBan` with `new`, pass `bans:` too (#171).
 
 ## [1.12.0] - 2026-12-22
 

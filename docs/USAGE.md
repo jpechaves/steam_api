@@ -253,10 +253,12 @@ Stat values are Integers or Floats, as the game defines them. A private profile,
 ```ruby
 client.player_bans.retrieve(steamids: [76561197960435530, 76561198000000001])
 # => [#<data SteamApiClient::PlayerBan steam_id=76561197960435530, community_banned=false, vac_banned=false, number_of_vac_bans=0,
-#      days_since_last_ban=0, number_of_game_bans=0, economy_ban="none">, ...]
+#      days_since_last_ban=0, number_of_game_bans=0, economy_ban="none", bans=[]>, ...]
 ```
 
 `days_since_last_ban` counts from the last VAC or game ban (`0` when never banned). `number_of_game_bans` are bans set by game developers. `economy_ban` is the trade ban status: `"none"`, `"probation"` or `"banned"`.
+
+`bans` lists each ban as a `PlayerBan::Ban`, or is `[]` when Steam doesn't send the list, so check `number_of_vac_bans` and `number_of_game_bans` to tell whether a player is banned. `app_id_min` and `app_id_max` are the range of apps the ban covers, and `ban_start_time` a unix timestamp. Valve doesn't document the values of `ban_type` and `ban_provider_id`.
 
 #### `player_badges`
 
@@ -768,7 +770,11 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::PlayerBan`
 
-`steam_id`, `community_banned`, `vac_banned`, `number_of_vac_bans`, `days_since_last_ban`, `number_of_game_bans`, `economy_ban`
+`steam_id`, `community_banned`, `vac_banned`, `number_of_vac_bans`, `days_since_last_ban`, `number_of_game_bans`, `economy_ban`, `bans`
+
+#### `SteamApiClient::PlayerBan::Ban`
+
+`app_id_min`, `app_id_max`, `ban_start_time`, `ban_type`, `ban_provider_id`
 
 #### `SteamApiClient::PlayerGameStats`
 
