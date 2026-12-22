@@ -10,6 +10,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A subclass of a model inherits its fields, so `from_json` and `fields` work on it (#224).
 
+## [1.11.0] - 2026-12-21
+
+### Fixed
+
+- `Model::Scalars.to_float` and `to_number` now accept scientific notation, leading plus signs, and leading decimals in numeric strings (#231).
+- `app_details` and `package_details` now raise `Errors::ResponseParseError` on malformed response envelopes instead of returning `nil`, and preserve the outer ID when `data` sends a null ID; `app_dlc` parses string status in base 10 and omits raw values from `Model::Error` (#232).
+
+### Security
+
+- Redact the API token, with or without `key=` before it, in the messages of HTTP errors that echo it and in the whole `#cause` chain of `ConnectionError`/`HttpTimeout`, and bound `Request::API_KEY_PARAM` at whitespace and HTML/quote delimiters (#233).
+- `ResponseParseError#cause` no longer quotes the API token when Steam answers with invalid JSON that contains it (#247).
+
 ## [1.10.0] - 2026-12-17
 
 ### Added
@@ -301,7 +313,8 @@ The versions below were bumped in `version.rb` during development but **never pu
 
 - Initial gem skeleton.
 
-[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/jpechaves/steam_api/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/jpechaves/steam_api/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/jpechaves/steam_api/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/jpechaves/steam_api/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jpechaves/steam_api/compare/v1.7.0...v1.8.0

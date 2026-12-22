@@ -54,7 +54,7 @@ client = SteamApiClient::Client.new do |faraday|
 end
 ```
 
-Faraday middleware that parses JSON is supported: `faraday.response :json` leaves a Hash body, and the gem reads it without re-parsing. If middleware raises `Faraday::ParsingError`, it passes through before the gem wraps the response; rescue it or configure the middleware.
+Faraday middleware that parses JSON is supported: `faraday.response :json` leaves a Hash body, and the gem accepts it, converting its keys to symbols with a JSON round trip. If middleware raises `Faraday::ParsingError`, it passes through before the gem wraps the response; rescue it or configure the middleware.
 
 > **Logging:** Steam only accepts the key in the query string, so a logger that prints request URLs prints your key. The gem keeps it out of its own `inspect` output (`api_token=[REDACTED]`), but a logging middleware needs a filter:
 >
@@ -520,8 +520,8 @@ ArgumentError                                        # missing, unknown or inval
 ```
 
 - Other HTTP error statuses raise a plain `ApiError`. Its message has the status code and Steam's body.
-- `ConnectionError` is **not** an `ApiError`, and has the adapter's error as `#cause`. A timed-out request is an `HttpTimeout` without a response.
-- `ResponseParseError#response` is the response, and `#cause` the JSON error or the `SteamApiClient::Model::Error` naming the field that didn't match.
+- `ConnectionError` is **not** an `ApiError`, and has the adapter's error as `#cause` (a redacted copy, without its own cause, when it shows the API key). A timed-out request is an `HttpTimeout` without a response.
+- `ResponseParseError#response` is the response, and `#cause` the JSON error (without its details when the body shows the API key) or the `SteamApiClient::Model::Error` naming the field that didn't match.
 - None of the messages contain the API key.
 
 To rescue everything that comes from Steam or the network:
