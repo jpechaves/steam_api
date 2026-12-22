@@ -68,7 +68,7 @@ module SteamApiClient
     # The settings of a Configuration or a Client, with the token redacted
     # @return [String]
     def self.inspect_settings(object)
-      token = object.api_token.nil? ? "nil" : "[REDACTED]"
+      token = object.api_token.to_s.empty? ? "nil" : "[REDACTED]"
       settings = "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
         "retries=#{object.retries} max_retry_wait=#{object.max_retry_wait}"
       "#<#{object.class.name} api_token=#{token} #{settings}>"

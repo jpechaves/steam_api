@@ -1,31 +1,20 @@
 # frozen_string_literal: true
 
 module SteamApiClient
-  # Main class to interact with the Steam Api.
-
-  # Before using this client, you need to configure the
-  # credentials through the 'SteamApiClient::Client.configure' method:
+  # The entry point of the gem: one method per endpoint, each with #retrieve.
   #
-  # ```ruby
-  # SteamApiClient::Client.configure do |config|
-  #   config.api_token = 'token-value'
-  # end
-  # ```
+  #   client = SteamApiClient::Client.new(api_token: "...")
+  #   client.player_level.retrieve(steamid: 76561197960435530) # => 42
   #
-  # All API calls take the form:
-  # http://api.steampowered.com/<interface name>/<method name>/<version>/?key=<api key>&format=<format>.
-  # Format can be any of:
-  #   json - The output will be returned in the JSON format
-  #   xml - Output is returned as an XML document
-  #   vdf - Output is returned as a VDF file.
-  # If you do not specify a format, your results will be returns in the JSON format.
+  # Settings given to Client.new win over the global ones:
   #
-  # As we dive deeper into the implementation and find more endpoints to include in this
-  # gem, some changes were needed to support the storefront API which is what Steam's
-  # Big Picture Mode uses.
-  # All API calls take the form:
-  # https://store.steampowered.com/api/<method>?appids=1,2,3&filters=basic,recommendations
-  # For more information, vist: https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI
+  #   SteamApiClient::Client.configure { |config| config.api_token = "..." }
+  #
+  # Endpoints come from two APIs, always as JSON:
+  # - The Steam Web API: https://api.steampowered.com/<interface>/<method>/<version>/, with the
+  #   token as ?key= on the endpoints that need one (https://partner.steamgames.com/doc/webapi)
+  # - The Storefront API, unofficial and without a key: https://store.steampowered.com/api/<method>/
+  #   (https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI)
   class Client
     BASE_ENDPOINT = "https://api.steampowered.com"
     STOREFRONT_API_ENDPOINT = "https://store.steampowered.com/api/"
