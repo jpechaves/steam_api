@@ -156,9 +156,12 @@ player.avatar_full                # => "https://avatars.steamstatic.com/..._full
 player.persona_state              # => 0 (0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 looking to trade, 6 looking to play)
 player.community_visibility_state # => 3 (3 public, 1 not visible to you)
 player.country_code               # => "US", or nil when not public
+player.game_extra_info            # => "Team Fortress 2", or nil when not in a game
 ```
 
-`SteamApiClient::PlayerSummary` fields: `steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`. Everything after `community_visibility_state` is `nil` when the profile (or that part of it) isn't public. Times are unix timestamps.
+`SteamApiClient::PlayerSummary` fields: `steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`, `game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`, `state_code`, `city_id`. Everything after `community_visibility_state` is `nil` when the profile (or that part of it) isn't public. Times are unix timestamps.
+
+`game_id` and `game_extra_info` are the ID and name of the game being played now, `nil` when the player isn't in one. A non-Steam game has a 64 bit `game_id` that isn't an app ID. `state_code` is a String such as `"CA"`.
 
 #### `player_steamid`
 
@@ -258,10 +261,12 @@ Stat values are Integers or Floats, as the game defines them. A private profile,
 ```ruby
 client.player_bans.retrieve(steamids: [76561197960435530, 76561198000000001])
 # => [#<data SteamApiClient::PlayerBan steam_id=76561197960435530, community_banned=false, vac_banned=false, number_of_vac_bans=0,
-#      days_since_last_ban=0, number_of_game_bans=0, economy_ban="none">, ...]
+#      days_since_last_ban=0, number_of_game_bans=0, economy_ban="none", bans=[]>, ...]
 ```
 
 `days_since_last_ban` counts from the last VAC or game ban (`0` when never banned). `number_of_game_bans` are bans set by game developers. `economy_ban` is the trade ban status: `"none"`, `"probation"` or `"banned"`.
+
+`bans` lists each ban as a `PlayerBan::Ban`, or is `[]` when Steam doesn't send the list, so check `number_of_vac_bans` and `number_of_game_bans` to tell whether a player is banned. `app_id_min` and `app_id_max` are the range of apps the ban covers, and `ban_start_time` a unix timestamp. Valve doesn't document the values of `ban_type` and `ban_provider_id`.
 
 #### `player_badges`
 
@@ -323,7 +328,13 @@ client.app_details.retrieve(appid: 440).platforms
 # => #<data SteamApiClient::Platforms windows=true, mac=false, linux=true>
 ```
 
-`SteamApiClient::AppDetails` fields: `app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements` / `mac_requirements` / `linux_requirements` (`AppDetails::Requirements`: `minimum`, `recommended`, as HTML), `developers`, `publishers`, `price_overview` (`AppDetails::Price`, in cents; `nil` for free apps), `packages`, `package_groups` (`AppDetails::PackageGroup` with `subs`: `AppDetails::Package`), `platforms`, `metacritic` (`score`, `url`), `categories` and `genres` (`id`, `description`), `screenshots`, `movies` (`AppDetails::Movie` with DASH and HLS streams), `recommendations` (the number of user reviews), `achievements` (`total`, `highlighted`), `release_date` (`coming_soon`, `date`), `support_info` (`url`, `email`), `background`, `background_raw`, `content_descriptors` (`ids`, `notes`).
+`SteamApiClient::AppDetails` fields: `app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements` / `mac_requirements` / `linux_requirements` (`AppDetails::Requirements`: `minimum`, `recommended`, as HTML), `developers`, `publishers`, `price_overview` (`AppDetails::Price`, in cents; `nil` for free apps), `packages`, `package_groups` (`AppDetails::PackageGroup` with `subs`: `AppDetails::Package`), `platforms`, `metacritic` (`score`, `url`), `categories` and `genres` (`id`, `description`), `screenshots`, `movies` (`AppDetails::Movie` with DASH and HLS streams), `recommendations` (the number of user reviews), `achievements` (`total`, `highlighted`), `release_date` (`coming_soon`, `date`), `support_info` (`url`, `email`), `background`, `background_raw`, `content_descriptors` (`ids`, `notes`), `controller_support` (e.g. `"full"`), `capsule_image` (231x87) and `capsule_image_v5` (184x69), `legal_notice`, `reviews` (press quotes chosen by the publisher, as HTML).
+
+The age ratings (ESRB, PEGI, USK...) aren't a field, because the boards and their keys vary by app. Read them with `retrieve_raw`:
+
+```ruby
+client.app_details.retrieve_raw(appid: 620, filters: ["ratings"]).dig(:"620", :data, :ratings, :usk) # => {rating: "12"}
+```
 
 #### `package_details`
 
@@ -599,7 +610,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::AppDetails`
 
-`app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements`, `mac_requirements`, `linux_requirements`, `developers`, `publishers`, `price_overview`, `packages`, `package_groups`, `platforms`, `metacritic`, `categories`, `genres`, `screenshots`, `movies`, `recommendations`, `achievements`, `release_date`, `support_info`, `background`, `background_raw`, `content_descriptors`
+`app_id`, `type`, `name`, `required_age`, `is_free`, `dlc`, `detailed_description`, `about_the_game`, `short_description`, `supported_languages`, `header_image`, `website`, `pc_requirements`, `mac_requirements`, `linux_requirements`, `developers`, `publishers`, `price_overview`, `packages`, `package_groups`, `platforms`, `metacritic`, `categories`, `genres`, `screenshots`, `movies`, `recommendations`, `achievements`, `release_date`, `support_info`, `background`, `background_raw`, `content_descriptors`, `controller_support`, `capsule_image`, `capsule_image_v5`, `legal_notice`, `reviews`
 
 #### `SteamApiClient::AppDetails::Achievements`
 
@@ -767,7 +778,11 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::PlayerBan`
 
-`steam_id`, `community_banned`, `vac_banned`, `number_of_vac_bans`, `days_since_last_ban`, `number_of_game_bans`, `economy_ban`
+`steam_id`, `community_banned`, `vac_banned`, `number_of_vac_bans`, `days_since_last_ban`, `number_of_game_bans`, `economy_ban`, `bans`
+
+#### `SteamApiClient::PlayerBan::Ban`
+
+`app_id_min`, `app_id_max`, `ban_start_time`, `ban_type`, `ban_provider_id`
 
 #### `SteamApiClient::PlayerGameStats`
 
@@ -783,7 +798,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::PlayerSummary`
 
-`steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`
+`steam_id`, `persona_name`, `profile_url`, `avatar`, `avatar_medium`, `avatar_full`, `avatar_hash`, `persona_state`, `persona_state_flags`, `community_visibility_state`, `profile_state`, `last_logoff`, `comment_permission`, `real_name`, `time_created`, `country_code`, `primary_clan_id`, `game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`, `state_code`, `city_id`
 
 #### `SteamApiClient::RecentGames`
 

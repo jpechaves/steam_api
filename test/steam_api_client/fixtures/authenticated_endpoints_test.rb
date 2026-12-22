@@ -25,6 +25,24 @@ class AuthenticatedEndpointsFixtureTest < SteamApiClient::Test
       avatar_hash: "0" * 40, primary_clan_id: 103582791400000000, persona_state_flags: 0
   end
 
+  def test_get_player_summaries_exposes_the_game_being_played_and_the_location
+    assert_attributes parse_steam_fixture("player_summaries_in_game", :player_summaries).first,
+      game_id: 440, game_extra_info: "Team Fortress 2", game_server_ip: "192.0.2.10:27015",
+      lobby_steam_id: 109775240000000001, state_code: "CA", city_id: 1
+  end
+
+  # Non-Steam games have 64 bit IDs, and some state codes are digits with a leading zero
+  def test_get_player_summaries_keeps_non_steam_game_ids_and_numeric_state_codes
+    assert_attributes parse_steam_fixture("player_summaries_in_game", :player_summaries).last,
+      game_id: 12345678901234567890, game_extra_info: "A Non-Steam Game", game_server_ip: nil,
+      lobby_steam_id: nil, state_code: "05", city_id: nil
+  end
+
+  def test_get_player_summaries_reads_the_game_and_location_steam_leaves_out_as_nil
+    assert_attributes player,
+      game_id: nil, game_extra_info: nil, game_server_ip: nil, lobby_steam_id: nil, state_code: nil, city_id: nil
+  end
+
   def test_resolve_vanity_url_resolves_a_vanity_url_to_a_steam_id
     assert_equal 76561197960435530, parse_steam_fixture("player_steamid", :player_steamid)
   end

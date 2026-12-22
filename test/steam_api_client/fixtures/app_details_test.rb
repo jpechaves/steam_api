@@ -41,6 +41,20 @@ class AppDetailsFixtureTest < SteamApiClient::Test
     assert_all_kind_of SteamApiClient::AppDetails::HighlightedAchievement, @app.achievements.highlighted
   end
 
+  # Elden Ring, with the "basic" filter
+  def test_exposes_the_controller_support_capsules_reviews_and_legal_notice
+    app = parse_steam_fixture("app_details_basic", :app_details)
+
+    assert_attributes app, app_id: 1245620, controller_support: "full", reviews: "“Put a ring on it.”<br>10/10 – IGN"
+    assert_includes app.capsule_image, "capsule_231x87.jpg"
+    assert_includes app.capsule_image_v5, "capsule_184x69.jpg"
+    assert app.legal_notice.start_with?("ELDEN RING™")
+  end
+
+  def test_reads_the_controller_support_reviews_and_legal_notice_steam_leaves_out_as_nil
+    assert_attributes @app, controller_support: nil, reviews: nil, legal_notice: nil
+  end
+
   def test_unwraps_the_review_count
     assert_equal 48123, @app.recommendations
   end
