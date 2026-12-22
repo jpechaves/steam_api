@@ -16,12 +16,12 @@ require_relative "steam_api_client/endpoint/param"
 require_relative "steam_api_client/request"
 require_relative "steam_api_client/requestor"
 require_relative "steam_api_client/response"
-require_relative "steam_api_client/failure_handler"
 
 require_relative "steam_api_client/errors/api_error"
 require_relative "steam_api_client/errors/connection_error"
 require_relative "steam_api_client/errors/missing_api_token"
 require_relative "steam_api_client/errors/response_parse_error"
+require_relative "steam_api_client/failure_handler"
 
 # Each model file requires the ones it uses, so their order doesn't matter
 require_relative "steam_api_client/models/shared"

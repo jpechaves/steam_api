@@ -17,7 +17,7 @@ bin/minitest test/steam_api_client/request_test.rb:42  # single test by line
 bin/minitest -n /pattern/                    # tests whose name matches
 bin/lint                                     # standardrb --no-fix (target ruby_version 3.3)
 bin/standardrb --fix                         # autofix style
-bundle exec rubycritic lib --no-browser --minimum-score 93.5  # Flay/Flog/Reek analysis (report in tmp/rubycritic; Reek reads .reek.yml)
+bundle exec rubycritic lib --no-browser --minimum-score 94.0  # Flay/Flog/Reek analysis (report in tmp/rubycritic; Reek reads .reek.yml)
 bundle exec bundler-audit check --update     # known advisories in Gemfile.lock
 bin/check_ruby_advisories [VERSION...]       # known advisories for the Ruby itself (running Ruby by default; bundler-audit doesn't check it)
 bin/check_package                            # build the gem (warnings fail), check its files, install it in a temporary GEM_HOME and load it without Bundler (needs network)
