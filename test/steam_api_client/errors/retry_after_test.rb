@@ -35,7 +35,7 @@ class RetryAfterTest < SteamApiClient::Test
   end
 
   def test_returns_nil_for_an_error_without_a_response
-    ERROR_CLASSES.each { |error_class| assert_nil error_class.new(nil, "rate limited").retry_after, error_class }
+    ERROR_CLASSES.each { |error_class| assert_nil error_class.new("rate limited").retry_after, error_class }
   end
 
   def test_reads_the_header_from_a_faraday_response_case_insensitively

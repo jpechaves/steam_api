@@ -520,25 +520,28 @@ Results are immutable [`Data`](https://docs.ruby-lang.org/en/3.3/Data.html) obje
 
 ```
 StandardError
-├── SteamApiClient::Errors::ApiError                 # Steam answered with an HTTP error
-│   ├── HttpBadRequest            (400)
-│   ├── HttpUnauthorized          (401)
-│   ├── HttpForbidden             (403)
-│   ├── HttpNotFound              (404)
-│   ├── HttpTimeout               (408, or no answer within the timeouts)
-│   ├── HttpTooManyRequests       (429)  #retry_after
-│   ├── HttpUnavailableForLegalReasons (451)
-│   ├── HttpInternalServerError   (500)
-│   ├── HttpBadGateway            (502)
-│   ├── HttpServiceUnavailable    (503)  #retry_after
-│   └── HttpGatewayTimeout        (504)
-├── SteamApiClient::Errors::ConnectionError          # Steam couldn't be reached: DNS, refused connection, TLS
-├── SteamApiClient::Errors::ResponseParseError       # the body isn't the JSON the endpoint returns
-└── SteamApiClient::Errors::MissingApiToken          # the endpoint needs a key and the client has none
-ArgumentError                                        # missing, unknown or invalid arguments
+└── SteamApiClient::Errors::Error                     # every error below
+    ├── SteamApiClient::Errors::ApiError              # Steam answered with an HTTP error
+    │   ├── HttpBadRequest            (400)
+    │   ├── HttpUnauthorized          (401)
+    │   ├── HttpForbidden             (403)
+    │   ├── HttpNotFound              (404)
+    │   ├── HttpTimeout               (408, or no answer within the timeouts)
+    │   ├── HttpTooManyRequests       (429)  #retry_after
+    │   ├── HttpUnavailableForLegalReasons (451)
+    │   ├── HttpInternalServerError   (500)
+    │   ├── HttpBadGateway            (502)
+    │   ├── HttpServiceUnavailable    (503)  #retry_after
+    │   └── HttpGatewayTimeout        (504)
+    ├── SteamApiClient::Errors::ConnectionError       # Steam couldn't be reached: DNS, refused connection, TLS
+    ├── SteamApiClient::Errors::ResponseParseError    # the body isn't the JSON the endpoint returns
+    ├── SteamApiClient::Errors::MissingApiToken       # the endpoint needs a key and the client has none
+    └── SteamApiClient::Model::Error                  # a value doesn't fit a model (a call raises ResponseParseError instead)
+ArgumentError                                         # missing, unknown or invalid arguments
 ```
 
 - Other HTTP error statuses raise a plain `ApiError`. Its message has the status code and Steam's body.
+- `ApiError#status_code` and `ApiError#response` are Steam's status and answer, both `nil` when a request timed out.
 - `ConnectionError` is **not** an `ApiError`, and has the adapter's error as `#cause` (a redacted copy, without its own cause, when it shows the API key). A timed-out request is an `HttpTimeout` without a response.
 - `ResponseParseError#response` is the response, and `#cause` the JSON error (without its details when the body shows the API key) or the `SteamApiClient::Model::Error` naming the field that didn't match.
 - None of the messages contain the API key.
@@ -546,8 +549,18 @@ ArgumentError                                        # missing, unknown or inval
 To rescue everything that comes from Steam or the network:
 
 ```ruby
-rescue SteamApiClient::Errors::ApiError, SteamApiClient::Errors::ConnectionError, SteamApiClient::Errors::ResponseParseError
+begin
+  client.player_friends.retrieve(steamid: 76561197960435530)
+rescue SteamApiClient::Errors::HttpUnauthorized
+  [] # a private friend list
+rescue SteamApiClient::Errors::Error => error
+  warn error.message
+end
 ```
+
+It also catches `MissingApiToken`. Invalid arguments raise Ruby's `ArgumentError`, which it doesn't catch.
+
+In your specs, raise an error with a message as you would any other: `raise SteamApiClient::Errors::HttpNotFound, "no such app"`. Its `status_code` and `response` are `nil`.
 
 ### Retrying
 

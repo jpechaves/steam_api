@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Every error the gem defines inherits `SteamApiClient::Errors::Error`, so one `rescue` catches them all. Invalid arguments still raise `ArgumentError`. `ApiError` and its subclasses have public `status_code` and `response` readers, and can be raised with just a message, e.g. `raise SteamApiClient::Errors::HttpNotFound, "no such app"` in your specs (#155).
+
 ## [1.13.0] - 2026-12-22
 
 ### Added

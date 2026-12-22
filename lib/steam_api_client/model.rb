@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "errors/error"
 
 module SteamApiClient
   # Builds the immutable Data classes the endpoints return, from Steam's JSON:
@@ -30,7 +31,7 @@ module SteamApiClient
 
     # Raised when Steam's JSON doesn't match a model. The message names the field
     # but never the value, which could be personal data.
-    class Error < StandardError; end
+    class Error < Errors::Error; end
 
     # @param [Hash{Symbol => Object}] fields `name => type`, or `name => [type, options]`
     # @yield the class body, like Data.define's block
