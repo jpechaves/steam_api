@@ -40,12 +40,12 @@ module SteamApiClient
     def self.unwrap(json)
       raise Model::Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)
 
-      status = json[:status]
-      status = Integer(status, exception: false) if status.is_a?(String)
+      raw_status = json[:status]
+      status = (raw_status.is_a?(String) && raw_status.match?(Model::Scalars::INTEGER)) ? Integer(raw_status, 10) : raw_status
       return json if status == 1
       return if status == 2
 
-      raise Model::Error, "unexpected app_dlc status #{status.inspect}"
+      raise Model::Error, "status: expected 1 or 2, got #{raw_status.class}"
     end
   end
   parts.each { |name, model| AppDlc.const_set(name, model) }

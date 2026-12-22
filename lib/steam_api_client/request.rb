@@ -5,7 +5,20 @@ module SteamApiClient
   # through the client's Faraday connection
   class Request
     # The API token in a request URL's query string
-    API_KEY_PARAM = /(?<=[?&]key=)[^&]*/
+    API_KEY_PARAM = /(?<=[?&]key=)[^&\s"'<>]*/
+
+    # Redacts the API token in text: any ?key= parameter, and the token itself
+    # wherever it appears (as it is or URL-encoded)
+    # @param [String] text
+    # @param [String, nil] token
+    # @return [String]
+    def self.redact_key(text, token = nil)
+      token = token.to_s
+      unless token.empty?
+        text = text.gsub(Regexp.union(token, URI.encode_www_form_component(token)), "[REDACTED]")
+      end
+      text.gsub(API_KEY_PARAM, "[REDACTED]")
+    end
 
     # @param [SteamApiClient::Endpoint] endpoint
     # @param [Hash] params the keyword arguments given to #retrieve
@@ -33,6 +46,13 @@ module SteamApiClient
       end
     end
 
+    # Redacts the client's API token in text that can echo the request
+    # @param [String] text
+    # @return [String]
+    def redact(text)
+      self.class.redact_key(text, client.api_token)
+    end
+
     # Shows the method and the URL, with the API token redacted
     # @return [String]
     def inspect
@@ -44,26 +64,42 @@ module SteamApiClient
     attr_reader :endpoint, :client, :url, :failure_handler
 
     # Sends the request through the client's Faraday connection, turning
-    # Faraday's network errors into the gem's errors (the original is #cause).
+    # Faraday's network errors into the gem's errors (the original is #cause,
+    # or a redacted copy when it shows the API token).
     # Every Steam endpoint is a GET, with its params in the query string.
     def perform
       client.connection.run_request(:get, url, nil, nil) do |request|
         request_options.each { |option, value| request.options.public_send(:"#{option}=", value) }
       end
-    rescue ::Faraday::TimeoutError
-      raise_timeout
+    rescue ::Faraday::TimeoutError => error
+      raise_timeout(error)
     rescue ::Faraday::ConnectionFailed => error
       # Faraday reports a connect timeout (Net::OpenTimeout) as ConnectionFailed
-      raise_timeout if error.wrapped_exception.is_a?(::Timeout::Error)
-      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam (endpoint: #{endpoint.name}): #{error.message.gsub(API_KEY_PARAM, "[REDACTED]")}"
+      raise_timeout(error) if error.wrapped_exception.is_a?(::Timeout::Error)
+      raise_connection_error(error)
     rescue ::Faraday::SSLError => error
-      raise SteamApiClient::Errors::ConnectionError, "Could not connect to Steam (endpoint: #{endpoint.name}): #{error.message.gsub(API_KEY_PARAM, "[REDACTED]")}"
+      raise_connection_error(error)
     end
 
-    def raise_timeout
+    def raise_timeout(error)
       raise SteamApiClient::Errors::HttpTimeout.new(
         nil, "The request to Steam timed out (timeout: #{client.timeout}s, connect_timeout: #{client.connect_timeout}s)"
-      )
+      ), cause: sanitized_cause(error)
+    end
+
+    def raise_connection_error(error)
+      raise SteamApiClient::Errors::ConnectionError,
+        "Could not connect to Steam (endpoint: #{endpoint.name}): #{redact(error.message)}",
+        cause: sanitized_cause(error)
+    end
+
+    # Exception#full_message prints the whole chain of causes. When any of them shows
+    # the token, the error is replaced with a redacted copy that has no cause of its own.
+    def sanitized_cause(error)
+      messages = Enumerator.produce(error, &:cause).take_while(&:itself).map(&:message)
+      return error if messages.all? { |message| redact(message) == message }
+
+      error.class.new(redact(error.message)).tap { |copy| copy.set_backtrace(error.backtrace) }
     end
 
     def request_options

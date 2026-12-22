@@ -108,17 +108,25 @@ module SteamApiClient
     # @param [Hash] json
     # @param [Symbol] id_key the key the ID is added under
     # @return [Hash, nil]
-    # @raise [Model::Error] if data is neither an object nor empty
+    # @raise [Model::Error] if the envelope, success flag or data has an unexpected shape
     def self.unwrap(json, id_key: :steam_appid)
       id, entry = json.first
-      return unless entry.is_a?(Hash) && entry[:success]
+      raise Model::Error, "expected an object, got #{entry.class}" unless entry.is_a?(Hash)
 
-      data = entry[:data]
+      success = entry[:success]
+      return if success == false
+      raise Model::Error, "success: expected true or false, got #{success.class}" unless success == true
+
+      unwrap_data(entry[:data], id, id_key)
+    end
+
+    def self.unwrap_data(data, id, id_key)
       data = {} if data.nil? || data == []
       raise Model::Error, "data: expected an object, got #{data.class}" unless data.is_a?(Hash)
 
-      {id_key => id.to_s}.merge(data)
+      data[id_key].nil? ? data.merge(id_key => id.to_s) : data
     end
+    private_class_method :unwrap_data
   end
   parts.each { |name, model| AppDetails.const_set(name, model) }
 end

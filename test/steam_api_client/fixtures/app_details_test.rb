@@ -126,6 +126,21 @@ class AppDetailsFixtureTest < SteamApiClient::Test
     end
   end
 
+  [["an empty envelope", "{}"], ["a non-object entry", '{"440": "error"}'], ["a non-boolean success", '{"440": {"success": "yes"}}'], ["a missing success", '{"440": {}}']].each do |label, body|
+    define_method(:"test_raises_a_parse_error_for_#{label.tr(" ", "_")}") do
+      error = assert_raises(SteamApiClient::Errors::ResponseParseError) do
+        parse_steam_body(body, :app_details)
+      end
+      assert_kind_of SteamApiClient::Model::Error, error.cause
+    end
+  end
+
+  def test_keeps_the_outer_id_when_data_has_a_null_steam_appid
+    app = parse_steam_body('{"440": {"success": true, "data": {"steam_appid": null, "name": "TF2"}}}', :app_details)
+
+    assert_attributes app, app_id: 440, name: "TF2"
+  end
+
   def test_converts_to_a_plain_hash
     hash = @app.to_h
 

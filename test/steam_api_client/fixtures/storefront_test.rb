@@ -104,16 +104,31 @@ class StorefrontFixtureTest < SteamApiClient::Test
     assert_equal 292030, result.app_id
   end
 
-  def test_dlcforapp_raises_a_parse_error_for_an_unknown_status
-    assert_raises(SteamApiClient::Errors::ResponseParseError) do
-      parse_steam_body(%({"status": "bogus", "appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
+  def test_dlcforapp_raises_a_parse_error_for_an_unknown_status_without_leaking_its_value
+    error = assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"status": "secret_bogus", "appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
     end
+    assert_equal "status: expected 1 or 2, got String", error.cause.message
+    refute_includes error.full_message, "secret_bogus"
+  end
+
+  def test_dlcforapp_rejects_non_decimal_string_status
+    error = assert_raises(SteamApiClient::Errors::ResponseParseError) do
+      parse_steam_body(%({"status": "0x1", "appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
+    end
+    assert_equal "status: expected 1 or 2, got String", error.cause.message
   end
 
   def test_dlcforapp_raises_a_parse_error_when_the_status_is_missing
-    assert_raises(SteamApiClient::Errors::ResponseParseError) do
+    error = assert_raises(SteamApiClient::Errors::ResponseParseError) do
       parse_steam_body(%({"appid": 292030, "name": "The Witcher 3", "dlc": []}), :app_dlc)
     end
+    assert_equal "status: expected 1 or 2, got NilClass", error.cause.message
+  end
+
+  def test_dlcforapp_unwrap_rejects_non_object_payloads
+    error = assert_raises(SteamApiClient::Model::Error) { SteamApiClient::AppDlc.unwrap("not-a-hash") }
+    assert_equal "expected an object, got String", error.message
   end
 
   def test_storesearch_parses_the_results
