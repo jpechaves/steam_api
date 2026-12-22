@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A list item with a comma, such as `filters: ["basic,price_overview"]`, raises `ArgumentError` instead of being split by Steam into several items; pass them separately, `["basic", "price_overview"]`. The built-in endpoint and model declarations can no longer be changed through their readers (#148).
 - Threads that share a client build its connection once, so the connection blocks run once and each middleware is created once. Before, threads making the first calls together could each build their own (#150).
 - `Response#to_h` always returns a Hash: a body that is JSON but not an object, such as `[]` or `null`, is now `{}` instead of an Array, `nil` or another value (#157).
+- `retry_after` on `HttpTooManyRequests` and `HttpServiceUnavailable` returns `nil` instead of raising `NoMethodError` when the error was built without a response, e.g. in your own specs (#234).
 
 ## [1.11.0] - 2026-12-21
 
