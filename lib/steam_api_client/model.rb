@@ -87,6 +87,17 @@ module SteamApiClient
       end
     end
 
+    # A frozen copy of a declaration's list or string, so changing the original, or what
+    # a reader returns, can't change the declaration. Anything else is returned as it is.
+    # @api private
+    def self.frozen_copy(value)
+      case value
+      when Array then value.map { |item| frozen_copy(item) }.freeze
+      when String then value.dup.freeze
+      else value
+      end
+    end
+
     # Added to every model class
     module ClassMethods
       # The model's fields, frozen, for introspection and documentation checks; subclasses inherit them

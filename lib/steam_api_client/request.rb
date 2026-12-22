@@ -68,7 +68,7 @@ module SteamApiClient
     # or a redacted copy when it shows the API token).
     # Every Steam endpoint is a GET, with its params in the query string.
     def perform
-      client.connection.run_request(:get, url, nil, nil) do |request|
+      client.request_connection.run_request(:get, url, nil, nil) do |request|
         request_options.each { |option, value| request.options.public_send(:"#{option}=", value) }
       end
     rescue ::Faraday::TimeoutError => error

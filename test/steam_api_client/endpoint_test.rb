@@ -86,6 +86,24 @@ class EndpointTest < SteamApiClient::Test
     assert_equal "", Param.string_list(max: 1).convert(:tags, [])
   end
 
+  def test_param_rejects_commas_inside_list_items
+    assert_argument_error('tags items must not contain commas (Steam separates items with them), got "basic,price_overview"') do
+      @endpoint.query(steamid: 1, appids: [1], tags: ["platforms", "basic,price_overview"])
+    end
+    assert_argument_error(/tags items must not contain commas/) { @endpoint.query(steamid: 1, appids: [1], tags: [:"a,b"]) }
+  end
+
+  def test_param_keeps_frozen_copies_of_its_allowed_values_and_default
+    allowed = [+"all", +"friend"]
+    default = [+"basic"]
+    param = Param.string_list(default: default, in: allowed)
+    allowed << "enemy"
+    default.first << ",platforms"
+
+    assert_equal [%w[all friend], ["basic"]], [param.allowed, param.default]
+    [param.allowed, param.allowed.first, param.default, param.default.first].each { |value| assert_predicate value, :frozen? }
+  end
+
   def test_param_only_takes_max_for_lists
     assert_argument_error("max is only for lists, not :integer") { Param.integer(max: 1) }
   end
@@ -136,6 +154,17 @@ class EndpointTest < SteamApiClient::Test
     assert_predicate @endpoint.params, :frozen?
     assert_predicate @endpoint.at, :frozen?
   end
+
+  def test_leaves_the_arguments_it_was_given_unfrozen
+    path, params, returns = +"I/M/v1/", {appid: Param.integer}, [:integer]
+    endpoint = Endpoint.new(:x, path, returns: returns, params: params)
+    path << "?x"
+    params[:extra] = Param.integer
+    returns << :string
+
+    assert_equal ["I/M/v1/", [:appid], [:integer]], [endpoint.path, endpoint.params.keys, endpoint.returns]
+    assert_predicate endpoint.returns, :frozen?
+  end
 end
 
 class EndpointsTest < SteamApiClient::Test
@@ -152,6 +181,17 @@ class EndpointsTest < SteamApiClient::Test
 
     assert_equal expected.sort, ALL.keys.sort
     ALL.each { |name, endpoint| assert_equal name, endpoint.name }
+  end
+
+  def test_cannot_be_changed_through_their_readers
+    ALL.each_value do |endpoint|
+      assert_predicate endpoint.returns, :frozen? if endpoint.returns.is_a?(Array)
+      endpoint.params.each_value do |param|
+        [param.allowed, param.default].grep(Array).each { |list| assert_predicate list, :frozen?, endpoint.name }
+      end
+    end
+    assert_raises(FrozenError) { ALL[:player_friends].params[:relationship].allowed << "enemy" }
+    assert_raises(FrozenError) { ALL[:app_details].params[:filters].default << "basic" }
   end
 
   def test_only_uses_the_api_key_where_steam_needs_it

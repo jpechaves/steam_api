@@ -117,6 +117,14 @@ class ConnectionReuseTest < SteamApiClient::Test
     assert_equal 1, ClosableAdapter.closed.size
   end
 
+  def test_threads_closing_a_client_close_the_adapter_once
+    client = closable_client
+    players(client)
+    Array.new(8) { Thread.new { client.close } }.each(&:join)
+
+    assert_equal 1, ClosableAdapter.closed.size
+  end
+
   def test_close_only_affects_its_own_client
     client = closable_client
     other = closable_client

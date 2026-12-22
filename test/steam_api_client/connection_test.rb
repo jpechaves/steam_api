@@ -79,6 +79,56 @@ class ConnectionTest < SteamApiClient::Test
     refute_includes log.string, "SECRET-TOKEN-123"
   end
 
+  # Counts its instances. The pause gives other threads time to build theirs too.
+  def slow_middleware(built)
+    Class.new(Faraday::Middleware) do
+      define_method(:initialize) do |app, options = {}|
+        super(app, options)
+        built << self
+        sleep 0.01
+      end
+    end
+  end
+
+  def test_threads_sharing_a_client_build_one_connection_and_one_middleware_stack
+    blocks, built = Queue.new, Queue.new
+    middleware = slow_middleware(built)
+    client = SteamApiClient::Client.new do |faraday|
+      blocks << 1
+      sleep 0.01
+      faraday.use middleware
+    end
+
+    results = Array.new(8) { Thread.new { client.game_current_players.retrieve(appid: 440) } }.map(&:value)
+
+    assert_equal [5] * 8, results
+    assert_equal [1, 1], [blocks.size, built.size]
+  end
+
+  def test_threads_reading_the_connection_get_the_same_one
+    client = SteamApiClient::Client.new { sleep 0.01 }
+
+    assert_equal 1, Array.new(8) { Thread.new { client.connection } }.map(&:value).uniq(&:object_id).size
+  end
+
+  def test_a_block_that_raises_does_not_leave_the_client_locked
+    attempts = 0
+    client = SteamApiClient::Client.new { raise IOError, "broken" if (attempts += 1) == 1 }
+
+    assert_raises(IOError) { client.connection }
+    assert_equal 5, client.game_current_players.retrieve(appid: 440)
+  end
+
+  def test_middleware_can_still_be_added_to_the_connection_before_the_first_request
+    middleware = recorder
+    client = SteamApiClient::Client.new
+    client.connection.use middleware
+
+    client.game_current_players.retrieve(appid: 440)
+
+    assert_equal [URL], middleware.urls
+  end
+
   def test_has_no_connection_block_by_default
     assert_nil SteamApiClient::Client.config.connection
   end
