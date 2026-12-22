@@ -16,13 +16,22 @@ module SteamApiClient
     # (see SteamApiClient::Endpoints).
     # @return [Data, Array, Integer, nil] the endpoint's result
     # @raise [ArgumentError] on missing, unknown or invalid arguments
+    # @raise [SteamApiClient::Errors::MissingApiToken] if the endpoint needs a token and the client has none
+    # @raise [SteamApiClient::Errors::ApiError] if Steam answers with an error status, or times out
+    # @raise [SteamApiClient::Errors::ConnectionError] if Steam can't be reached
+    # @raise [SteamApiClient::Errors::ResponseParseError] if the answer can't be read
     def retrieve(**params)
       run(params).result
     end
 
     # Calls the endpoint and returns Steam's JSON untouched (keys symbolized), e.g.
-    # for fields the result doesn't have
+    # for fields the result doesn't have. Takes the same arguments as #retrieve.
     # @return [Hash]
+    # @raise [ArgumentError] on missing, unknown or invalid arguments
+    # @raise [SteamApiClient::Errors::MissingApiToken] if the endpoint needs a token and the client has none
+    # @raise [SteamApiClient::Errors::ApiError] if Steam answers with an error status, or times out
+    # @raise [SteamApiClient::Errors::ConnectionError] if Steam can't be reached
+    # @raise [SteamApiClient::Errors::ResponseParseError] if the answer can't be read
     def retrieve_raw(**params)
       run(params).json
     end

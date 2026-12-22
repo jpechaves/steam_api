@@ -35,14 +35,16 @@ module SteamApiClient
     }.freeze
     private_constant :COMMON, :EXTRAS
 
-    # An empty object means there's no price, as in Endpoint#result
+    # Reads an empty object as no price, as in Endpoint#result
     module EmptyAsNil
+      # @param [Hash] json
+      # @return [Data, nil]
       def from_json(json) = (json == {}) ? nil : super
     end
     private_constant :EmptyAsNil
 
     # Builds an endpoint's price model
-    # @param [Array<Symbol>] extras the EXTRAS the endpoint sends
+    # @param [Array<Symbol>] extras the readers below the endpoint sends, e.g. :discount_percent
     # @return [Class] a model that is also a Price
     # @raise [KeyError] on an unknown extra
     def self.define(*extras)

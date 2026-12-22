@@ -19,4 +19,4 @@ detectors:
 
   # https://github.com/troessner/reek/blob/master/docs/Too-Many-Statements.md
   TooManyStatements:
-    enabled: false # Rubocop's responsability
+    enabled: false # RuboCop's responsibility

@@ -21,6 +21,11 @@ group :development, :test do
   # See: [https://rubygems.org/gems/bundler-audit]
   gem "bundler-audit", require: false
 
+  # Builds the API docs from the comments in lib/: `bundle exec yard doc`
+  # (`bundle exec yard stats --list-undoc` only checks them)
+  # See: [https://rubygems.org/gems/yard]
+  gem "yard", "~> 0.9.47", require: false
+
   # Debugging tool for Ruby.
   # See: [https://rubygems.org/gems/debug]
   gem "debug", "~> 1.9"

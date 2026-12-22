@@ -48,5 +48,5 @@ require_relative "steam_api_client/models/wishlist_item"
 require_relative "steam_api_client/endpoints"
 require_relative "steam_api_client/client"
 
-# Main module
+# A client for the Steam Web API and the Storefront API. Start with {SteamApiClient::Client}.
 module SteamApiClient; end

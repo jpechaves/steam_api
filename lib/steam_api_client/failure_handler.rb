@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module SteamApiClient
-  # Class that checks an Api response and raise the correct exception
+  # Raises the error that matches a failed response's status
   class FailureHandler
     include Singleton
 
@@ -21,10 +21,9 @@ module SteamApiClient
     }.freeze
     private_constant :ERRORS
 
-    # Perform the check
-    # @param [SteamApiClient::Response] the response received from the Api
-    # @return [NilClass] if response was successful
-    # @raise [SteamApiClient::Errors::ApiError] if response was a failure.
+    # @param [SteamApiClient::Response] response Steam's answer
+    # @return [nil] when the response is successful
+    # @raise [SteamApiClient::Errors::ApiError] when it isn't
     def call(response)
       return unless response.fail?
 

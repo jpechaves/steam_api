@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module SteamApiClient
-  # Global defaults for every Client, set with 'SteamApiClient::Client.configure'.
+  # Global defaults for every Client, set with `SteamApiClient::Client.configure`.
   # Values given to Client.new override them.
   class Configuration
     DEFAULT_TIMEOUT = 10
@@ -12,7 +12,8 @@ module SteamApiClient
 
     # Steam Web API token, sent on the endpoints that need one
     attr_accessor :api_token
-    # Maximum time, in seconds, for the whole request
+    # How long to wait for Steam's answer, in seconds. With :net_http this limits each read,
+    # not the whole request: an answer that arrives slowly, in pieces, can take longer.
     attr_accessor :timeout
     # Maximum time, in seconds, to establish the connection
     attr_accessor :connect_timeout
@@ -38,9 +39,11 @@ module SteamApiClient
 
     # Customizes the Faraday connection of every client (middleware, adapter
     # options...). It runs after the adapter is set, so it can replace it.
-    #   config.connection { |faraday| faraday.request :retry }
+    # Without a block, only returns the one already set.
+    # @example
+    #   config.connection { |faraday| faraday.proxy = "http://localhost:8080" }
     # @yieldparam [Faraday::Connection] faraday
-    # @return [Proc, nil] the block, when called without one
+    # @return [Proc, nil] the block, nil when none is set
     def connection(&block)
       block ? @connection = block : @connection
     end
@@ -51,7 +54,7 @@ module SteamApiClient
       !api_token.to_s.empty?
     end
 
-    # @return [Hash]
+    # @return [Hash{Symbol => Object}] the settings, with the token redacted. The connection block is left out.
     def to_h
       {
         api_token: token? ? "[REDACTED]" : nil, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter,
@@ -66,6 +69,7 @@ module SteamApiClient
     end
 
     # The settings of a Configuration or a Client, with the token redacted
+    # @param [SteamApiClient::Configuration, SteamApiClient::Client] object
     # @return [String]
     def self.inspect_settings(object)
       token = object.api_token.to_s.empty? ? "nil" : "[REDACTED]"

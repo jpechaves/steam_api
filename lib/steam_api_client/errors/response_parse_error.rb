@@ -2,15 +2,15 @@
 
 module SteamApiClient
   module Errors
-    # Raised when an API response can't be read into the endpoint's result,
+    # Raised when Steam's answer can't be read into the endpoint's result,
     # e.g. the body isn't a JSON object or doesn't match the result's model.
-    # The underlying JSON or SteamApiClient::Model::Error is available through #cause.
+    # The JSON::ParserError or SteamApiClient::Model::Error behind it is #cause.
     class ResponseParseError < ::StandardError
+      # @return [SteamApiClient::Response] Steam's answer
       attr_reader :response
 
-      # @param [SteamApiClient::Response] response Http response wrapper
-      # @param [SteamApiClient::Endpoint] endpoint The endpoint called
-      # @return A new instance of ResponseParseError
+      # @param [SteamApiClient::Response] response Steam's answer
+      # @param [SteamApiClient::Endpoint] endpoint the endpoint called
       def initialize(response, endpoint)
         @response = response
 

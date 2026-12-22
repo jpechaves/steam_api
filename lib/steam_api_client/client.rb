@@ -11,12 +11,18 @@ module SteamApiClient
   #   SteamApiClient::Client.configure { |config| config.api_token = "..." }
   #
   # Endpoints come from two APIs, always as JSON:
-  # - The Steam Web API: https://api.steampowered.com/<interface>/<method>/<version>/, with the
-  #   token as ?key= on the endpoints that need one (https://partner.steamgames.com/doc/webapi)
-  # - The Storefront API, unofficial and without a key: https://store.steampowered.com/api/<method>/
-  #   (https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI)
+  #
+  # - The Steam Web API: `https://api.steampowered.com/<interface>/<method>/<version>/`, with the
+  #   token as `?key=` on the endpoints that need one
+  # - The Storefront API, unofficial and without a key: `https://store.steampowered.com/api/<method>/`
+  #
+  # @see SteamApiClient::Endpoints
+  # @see https://partner.steamgames.com/doc/webapi
+  # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI
   class Client
+    # Where the Steam Web API's paths start
     BASE_ENDPOINT = "https://api.steampowered.com"
+    # Where the Storefront API's paths start
     STOREFRONT_API_ENDPOINT = "https://store.steampowered.com/api/"
     DEFAULT_TIMEOUT = Configuration::DEFAULT_TIMEOUT
     DEFAULT_CONNECT_TIMEOUT = Configuration::DEFAULT_CONNECT_TIMEOUT
@@ -39,7 +45,9 @@ module SteamApiClient
         equal?(Client) ? @config : Client.config
       end
 
-      # SteamApiClient::Client.configure { |config| config.api_token = "..." }
+      # Changes the global settings
+      # @example
+      #   SteamApiClient::Client.configure { |config| config.api_token = "..." }
       # @yieldparam [SteamApiClient::Configuration] config
       # @return [Class] the client class
       def configure
@@ -47,8 +55,8 @@ module SteamApiClient
         self
       end
 
-      # Restores the default settings (e.g. between specs)
-      # @return [SteamApiClient::Configuration]
+      # Restores the default settings (e.g. between tests)
+      # @return [SteamApiClient::Configuration] the new settings
       def reset_config!
         return Client.reset_config! unless equal?(Client)
 
@@ -58,24 +66,22 @@ module SteamApiClient
 
     attr_writer :api_token, :timeout, :connect_timeout
 
-    # One method per endpoint, e.g. client.player_level.retrieve(steamid: ...)
+    # One method per endpoint, e.g. `client.player_level.retrieve(steamid: ...)`
     # @see SteamApiClient::Endpoints
     Endpoints::ALL.each_key do |name|
       define_method(name) { @requestors.fetch(name) }
     end
 
-    # Initialize the client
-    # @param [String] api_token - An existing api token.
-    # @param [Numeric] timeout - Request timeout in seconds. Defaults to the configured value.
-    # @param [Numeric] connect_timeout - Connection timeout in seconds. Defaults to the configured value.
-    # @param [Symbol] adapter - Faraday adapter. Defaults to the configured value (:net_http).
-    # @param [Integer] retries - How many times to retry a 429, 502, 503 or 504 answer. Defaults to the
-    #   configured value (0: never).
-    # @param [Numeric] max_retry_wait - The longest wait before a retry, in seconds. Defaults to the
-    #   configured value (30).
-    # @yieldparam [Faraday::Connection] faraday - Customizes this client's connection (middleware,
-    #   adapter options...), after the global 'config.connection' block.
-    # @return [SteamApiClient::Client] - A new class instance.
+    # Every setting left out, or nil, falls back to the global one (see {Configuration}).
+    # The block customizes this client's connection (middleware, adapter options...). It runs
+    # when the connection is built, after the global `config.connection` block.
+    # @param [String, nil] api_token the Steam Web API token
+    # @param [Numeric, nil] timeout how long to wait for Steam's answer, in seconds
+    # @param [Numeric, nil] connect_timeout how long to wait to connect, in seconds
+    # @param [Symbol, nil] adapter the Faraday adapter
+    # @param [Integer, nil] retries how many times to retry a 429, 502, 503 or 504 answer
+    # @param [Numeric, nil] max_retry_wait the longest wait before a retry, in seconds
+    # @yieldparam [Faraday::Connection] faraday
     def initialize(api_token: nil, timeout: nil, connect_timeout: nil, adapter: nil, retries: nil, max_retry_wait: nil,
       &connection_block)
       @api_token = api_token
@@ -90,19 +96,19 @@ module SteamApiClient
       @requestors = Endpoints::ALL.transform_values { |endpoint| Requestor.new(self, endpoint) }
     end
 
-    # The token sent on authorized requests. Falls back to the value set
-    # through 'SteamApiClient::Client.configure' when none was given to the instance.
+    # The token sent to the endpoints that need one. Falls back to the global one, set
+    # with `SteamApiClient::Client.configure`, when the client was given none.
     # @return [String, nil]
     def api_token
       @api_token || config.api_token
     end
 
-    # @return [Numeric] the request timeout in seconds
+    # @return [Numeric] how long to wait for Steam's answer, in seconds (see {Configuration#timeout})
     def timeout
       @timeout || config.timeout
     end
 
-    # @return [Numeric] the connection timeout in seconds
+    # @return [Numeric] how long to wait to connect, in seconds
     def connect_timeout
       @connect_timeout || config.connect_timeout
     end
@@ -124,7 +130,7 @@ module SteamApiClient
 
     # The Faraday connection shared by this client's requests: the adapter, the
     # retry middleware when the client has retries, then the global
-    # 'config.connection' block, then the block given to Client.new.
+    # `config.connection` block, then the block given to Client.new.
     # Built on the first request, with the settings of that moment, and again on
     # the first one after #close. Whether its sockets are reused depends on the
     # adapter: :net_http opens a new one for each request.
@@ -151,7 +157,7 @@ module SteamApiClient
     # Call it when no other thread is using the client. With net_http_persistent, a
     # request already being answered finishes and then closes its socket, but one
     # about to take a socket (e.g. waiting for a retry) raises
-    # ConnectionPool::PoolShuttingDownError.
+    # `ConnectionPool::PoolShuttingDownError`.
     # @return [nil]
     def close
       # Forgotten first: a closed pool can't be used again
@@ -162,6 +168,8 @@ module SteamApiClient
       nil
     end
 
+    # The global settings this client falls back to
+    # @return [SteamApiClient::Configuration]
     def config
       self.class.config
     end
@@ -172,10 +180,12 @@ module SteamApiClient
       Configuration.inspect_settings(self)
     end
 
+    # @return [String] where the Steam Web API's paths start
     def base_endpoint
       BASE_ENDPOINT
     end
 
+    # @return [String] where the Storefront API's paths start
     def storefront_endpoint
       STOREFRONT_API_ENDPOINT
     end

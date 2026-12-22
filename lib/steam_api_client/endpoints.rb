@@ -4,7 +4,7 @@ module SteamApiClient
   # Every endpoint the client exposes, as `client.<name>.retrieve(**params)`, and
   # what it returns (see SteamApiClient::Model for the models).
   #
-  # Web API paths are "<interface>/<method>/<version>/" under https://api.steampowered.com.
+  # Web API paths are `<interface>/<method>/<version>/` under https://api.steampowered.com.
   # Storefront paths (`api: :store`) are relative to https://store.steampowered.com/api/,
   # Steam's unofficial store API.
   #
@@ -20,6 +20,8 @@ module SteamApiClient
       locale: param.string(as: :l, default: "en")
     }
 
+    # Each endpoint by its name, e.g. `Endpoints::ALL[:player_level]`
+    # @return [Hash{Symbol => Endpoint}]
     ALL = [
       # Details of an app in the store => AppDetails, or nil when the app is unavailable
       # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#appdetails
@@ -122,7 +124,7 @@ module SteamApiClient
         params: {appid: param.integer}
       ),
 
-      # Details of a package (a bundle or a sub) in the store => PackageDetails, or nil when unavailable
+      # Details of a package (what Steam calls a sub) in the store => PackageDetails, or nil when unavailable
       # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#packagedetails
       Endpoint.new(
         :package_details, "packagedetails/", api: :store, key: false, returns: PackageDetails,

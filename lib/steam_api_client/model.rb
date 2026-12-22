@@ -15,9 +15,10 @@ module SteamApiClient
   # Each field is `name: type` or `name: [type, options]`. The type is :integer, :float,
   # :string, :boolean, :number (an Integer or a Float, as Steam sends it), another model,
   # or [type] for a list. Options:
-  # - from: Steam's key (Steam's names have no separators, e.g. steamid), or a path of keys
-  # - optional: true when Steam may leave the key out. The field is then nil.
-  # - default: the value used when Steam leaves the key out or sends null (implies optional)
+  #
+  # - `from:` Steam's key, when it isn't the field's name (e.g. :steamid), or a path of keys
+  # - `optional:` true when Steam may leave the key out. The field is then nil.
+  # - `default:` the value used when Steam leaves the key out or sends null (implies optional)
   #
   # Values are converted (Steam often sends numbers as strings), nil passes through (Steam
   # sends null for values it doesn't have), and anything else raises Model::Error.
@@ -31,7 +32,7 @@ module SteamApiClient
     # but never the value, which could be personal data.
     class Error < StandardError; end
 
-    # @param [Hash{Symbol => Object}] fields name => type, or name => [type, options]
+    # @param [Hash{Symbol => Object}] fields `name => type`, or `name => [type, options]`
     # @yield the class body, like Data.define's block
     # @return [Class] a Data class that also responds to .from_json
     def self.define(**fields, &block)
@@ -55,6 +56,9 @@ module SteamApiClient
     private_class_method :spec_parts
 
     # Converts one JSON value to the given type
+    # @param [Class, Symbol, Array] type a field's type, as in {define}
+    # @param [Object] value
+    # @return [Object, nil] the converted value, nil when it's nil
     # @raise [Model::Error] if the value doesn't convert
     def self.cast(type, value)
       return if value.nil?
@@ -80,7 +84,9 @@ module SteamApiClient
     end
     private_class_method :cast_model
 
-    # Turns models (and lists of them) into plain hashes
+    # Turns models (and lists of them) into plain hashes. Anything else is returned as it is.
+    # @param [Object] value
+    # @return [Object]
     def self.to_plain(value)
       case value
       when Data then value.to_h
@@ -92,6 +98,8 @@ module SteamApiClient
     # A frozen copy of a declaration's list or string, so changing the original, or what
     # a reader returns, can't change the declaration. Anything else is returned as it is.
     # @api private
+    # @param [Object] value
+    # @return [Object]
     def self.frozen_copy(value)
       case value
       when Array then value.map { |item| frozen_copy(item) }.freeze
@@ -106,7 +114,9 @@ module SteamApiClient
       # @return [Hash{Symbol => Field}]
       def fields = @fields || superclass.fields
 
-      # Builds the model from Steam's JSON (a Hash with symbol keys)
+      # Builds the model from Steam's JSON
+      # @param [Hash] json an object with symbol keys
+      # @return [Data] an instance of the model
       # @raise [Model::Error] if the JSON doesn't match the model
       def from_json(json)
         raise Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)

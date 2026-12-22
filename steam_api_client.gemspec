@@ -24,12 +24,12 @@ Gem::Specification.new do |spec|
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
-  spec.metadata["documentation_uri"] = "https://rubydoc.info/gems/steam_api_client"
+  spec.metadata["documentation_uri"] = "https://gemdocs.org/gems/steam_api_client/latest"
   # Require MFA for every `gem push` of this gem
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
 
-  # Ship only the library code and its docs. Development files (bin/, specs,
+  # Ship only the library code and its docs. Development files (bin/, tests,
   # Gemfile, tooling config) stay out of the packaged gem.
   spec.files = Dir.chdir(__dir__) do
     Dir["lib/**/*.rb", "docs/**/*.md", "LICENSE", "README.md", "CHANGELOG.md"]

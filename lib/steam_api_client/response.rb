@@ -3,32 +3,35 @@
 require "forwardable"
 
 module SteamApiClient
-  # Wraps the raw response received from the Api
+  # Steam's answer to a request
   class Response
     extend Forwardable
 
-    # headers: the HTTP response headers (case-insensitive Faraday::Utils::Headers)
+    # @!method success?
+    #   @return [Boolean] whether the status is 2xx
+    # @!method body
+    #   @return [String, Hash, Array] the body, already parsed when the connection has Faraday's :json middleware
+    # @!method headers
+    #   @return [Faraday::Utils::Headers] the HTTP headers, whose names ignore case
     def_delegators :@raw_response, :success?, :body, :headers
+    # @return [SteamApiClient::Request] the request answered
     attr_accessor :request
 
-    # Initialize a new instance
     # @param [Faraday::Response] raw_response
-    # @param [SteamApiClient::Endpoint] endpoint The endpoint called, which builds the result
-    # @param [SteamApiClient::Request] request The wrapper Request class
+    # @param [SteamApiClient::Endpoint] endpoint the endpoint called, which builds the result
+    # @param [SteamApiClient::Request] request the request answered
     def initialize(raw_response:, endpoint:, request:)
       @raw_response = raw_response
       @endpoint = endpoint
       @request = request
     end
 
-    # Check if the request was successful or not
-    # @return [Boolean]
+    # @return [Boolean] whether the status isn't 2xx
     def fail?
       !success?
     end
 
-    # Returns the HTTP status code
-    # @return [Integer]
+    # @return [Integer] the HTTP status code
     def status_code
       raw_response.status
     end
