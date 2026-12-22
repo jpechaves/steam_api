@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `player_summaries` tells what each player is playing now (`game_id`, `game_extra_info`, `game_server_ip`, `lobby_steam_id`) and their `state_code` and `city_id`. Each is `nil` when Steam leaves it out. If your specs build a `PlayerSummary` with `new`, pass the new fields too (#170).
+
 ## [1.12.0] - 2026-12-22
 
 ### Fixed
