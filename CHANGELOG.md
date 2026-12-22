@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Threads that share a client build its connection once, so the connection blocks run once and each middleware is created once. Before, threads making the first calls together could each build their own (#150).
 - `Response#to_h` always returns a Hash: a body that is JSON but not an object, such as `[]` or `null`, is now `{}` instead of an Array, `nil` or another value (#157).
 - `retry_after` on `HttpTooManyRequests` and `HttpServiceUnavailable` returns `nil` instead of raising `NoMethodError` when the error was built without a response, e.g. in your own specs (#234).
+- `#to_json` works on a model whose file was required on its own, without the rest of the gem (#235).
 
 ## [1.11.0] - 2026-12-21
 

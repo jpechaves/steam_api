@@ -6,7 +6,7 @@ class ModelsTest < SteamApiClient::Test
   MODELS = File.expand_path("../../lib/steam_api_client/models", __dir__)
 
   # Requires the file in a new Ruby without gems or Bundler, where nothing else of the
-  # gem is loaded, then builds every model it defines. -w also reports circular requires.
+  # gem is loaded, then builds every model it defines and serializes one. -w also reports circular requires.
   SCRIPT = <<~RUBY
     require ARGV.first
 
@@ -16,6 +16,7 @@ class ModelsTest < SteamApiClient::Test
     rescue SteamApiClient::Model::Error
       # A required field: the model itself works
     end
+    raise "to_json doesn't work" unless SteamApiClient::Model.define(id: :integer).new(id: 1).to_json == '{"id":1}'
     raise "Scalars isn't loaded" unless SteamApiClient::Model.cast(:integer, "1") == 1
     print SteamApiClient.constants.sort.join(" ")
   RUBY
