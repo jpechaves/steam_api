@@ -7,6 +7,9 @@ include ScriptHelpers
 
 # this will only run if the script was called directly, not loaded or required
 if __FILE__ == $0
+  # standardrb checks the current directory
+  Dir.chdir(File.expand_path("..", __dir__))
+
   print_message("🔍 Starting linting process...")
 
   print_message("🔍 Checking for StandardRB gem...")

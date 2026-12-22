@@ -85,6 +85,7 @@ module SteamApiClient
       @retries = retries
       @max_retry_wait = max_retry_wait
       @connection_block = connection_block
+      @connection_lock = Mutex.new
 
       @requestors = Endpoints::ALL.transform_values { |endpoint| Requestor.new(self, endpoint) }
     end
@@ -127,16 +128,20 @@ module SteamApiClient
     # Built on the first request, with the settings of that moment, and again on
     # the first one after #close. Whether its sockets are reused depends on the
     # adapter: :net_http opens a new one for each request.
+    # Threads sharing the client share it too: the blocks run once.
     # @return [Faraday::Connection]
     # @raise [ArgumentError] on invalid retries or max_retry_wait
     def connection
-      @connection ||= ::Faraday.new do |faraday|
-        faraday.adapter(adapter)
-        faraday.headers.update(DEFAULT_HEADERS)
-        options = retry_options
-        faraday.request(:retry, options) if options
-        [config.connection, @connection_block].compact.each { |block| block.call(faraday) }
-      end
+      @connection || @connection_lock.synchronize { @connection ||= build_connection }
+    end
+
+    # The connection a request is sent through, with its middleware stack built. Faraday
+    # builds the stack on the first request without a lock, so threads sending theirs
+    # together would each create the middleware and the adapter.
+    # @api private
+    # @return [Faraday::Connection]
+    def request_connection
+      connection.tap { |connection| @connection_lock.synchronize { connection.app } }
     end
 
     # Closes the connection's idle sockets (the pool of a persistent adapter) and
@@ -149,9 +154,8 @@ module SteamApiClient
     # ConnectionPool::PoolShuttingDownError.
     # @return [nil]
     def close
-      connection = @connection
       # Forgotten first: a closed pool can't be used again
-      @connection = nil
+      connection = @connection_lock.synchronize { @connection.tap { @connection = nil } }
       # Faraday passes #close down its middleware to the adapter, and either can lack it
       app = connection&.app
       app.close if app.respond_to?(:close)
@@ -177,6 +181,16 @@ module SteamApiClient
     end
 
     private
+
+    def build_connection
+      ::Faraday.new do |faraday|
+        faraday.adapter(adapter)
+        faraday.headers.update(DEFAULT_HEADERS)
+        options = retry_options
+        faraday.request(:retry, options) if options
+        [config.connection, @connection_block].compact.each { |block| block.call(faraday) }
+      end
+    end
 
     # faraday-retry's options: retries of RETRY_STATUSES only (not timeouts),
     # waiting Retry-After or 1s, 2s, 4s..., at most max_retry_wait. A longer

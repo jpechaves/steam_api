@@ -33,11 +33,12 @@ module SteamApiClient
       raw_response.status
     end
 
-    # Parses the response's json body as a Hash. If the response body isn't a json
-    # returns an empty hash
+    # The body's JSON object, with symbol keys. Always a Hash: it's empty when the body
+    # isn't JSON, or is JSON but not an object (e.g. a list). #json raises instead.
     # @return [Hash]
     def to_h
-      parse_body
+      json = parse_body
+      json.is_a?(Hash) ? json : {}
     rescue JSON::ParserError
       {}
     end
