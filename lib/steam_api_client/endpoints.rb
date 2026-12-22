@@ -12,6 +12,14 @@ module SteamApiClient
   module Endpoints
     param = Endpoint::Param
 
+    # On every Storefront endpoint
+    store_params = {
+      # Country code for the prices
+      country_code: param.string(as: :cc, default: "US"),
+      # Language of the texts
+      locale: param.string(as: :l, default: "en")
+    }
+
     ALL = [
       # Details of an app in the store => AppDetails, or nil when the app is unavailable
       # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#appdetails
@@ -21,10 +29,7 @@ module SteamApiClient
           appid: param.integer(as: :appids),
           # e.g. ["basic", "price_overview"]; every field when empty
           filters: param.string_list(default: []),
-          # Country code for the prices
-          country_code: param.string(as: :cc, default: "US"),
-          # Language of the texts
-          locale: param.string(as: :l, default: "en")
+          **store_params
         }
       ),
 
@@ -33,8 +38,7 @@ module SteamApiClient
         :app_dlc, "dlcforapp/", api: :store, key: false, returns: AppDlc, at: AppDlc.method(:unwrap),
         params: {
           appid: param.integer,
-          country_code: param.string(as: :cc, default: "US"),
-          locale: param.string(as: :l, default: "en")
+          **store_params
         }
       ),
 
@@ -100,20 +104,14 @@ module SteamApiClient
       # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#featured
       Endpoint.new(
         :featured, "featured/", api: :store, key: false, returns: Featured,
-        params: {
-          country_code: param.string(as: :cc, default: "US"),
-          locale: param.string(as: :l, default: "en")
-        }
+        params: store_params
       ),
 
       # The store front page's specials, top sellers, new releases and upcoming apps => FeaturedCategories
       # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#featuredcategories
       Endpoint.new(
         :featured_categories, "featuredcategories/", api: :store, key: false, returns: FeaturedCategories,
-        params: {
-          country_code: param.string(as: :cc, default: "US"),
-          locale: param.string(as: :l, default: "en")
-        }
+        params: store_params
       ),
 
       # Number of players currently in a game => Integer
@@ -132,8 +130,7 @@ module SteamApiClient
         params: {
           # Steam rejects several IDs at once
           packageid: param.integer(as: :packageids),
-          country_code: param.string(as: :cc, default: "US"),
-          locale: param.string(as: :l, default: "en")
+          **store_params
         }
       ),
 
@@ -250,8 +247,7 @@ module SteamApiClient
         at: StoreSearchResult.method(:unwrap),
         params: {
           term: param.string,
-          country_code: param.string(as: :cc, default: "US"),
-          locale: param.string(as: :l, default: "en")
+          **store_params
         }
       )
     ].to_h { |endpoint| [endpoint.name, endpoint] }.freeze
