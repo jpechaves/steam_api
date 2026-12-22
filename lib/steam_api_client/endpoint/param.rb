@@ -26,8 +26,8 @@ module SteamApiClient
 
         @type = type
         @as = as
-        @default = default
-        @allowed = binding.local_variable_get(:in)
+        @default = Model.frozen_copy(default)
+        @allowed = Model.frozen_copy(binding.local_variable_get(:in))
         @max = max
         freeze
       end
@@ -66,13 +66,18 @@ module SteamApiClient
         invalid(name, "true or false", value)
       end
 
-      # Lists are sent comma-separated
+      # Lists are sent comma-separated, and Steam has no way to escape a comma
       def convert_integer_list(name, value)
         list(name, value) { |item| convert_integer(name, item) }
       end
 
       def convert_string_list(name, value)
-        list(name, value) { |item| convert_string(name, item) }
+        list(name, value) do |item|
+          converted = convert_string(name, item)
+          next converted unless converted.include?(",")
+
+          raise ArgumentError, "#{name} items must not contain commas (Steam separates items with them), got #{converted.inspect}"
+        end
       end
 
       def list(name, value, &)

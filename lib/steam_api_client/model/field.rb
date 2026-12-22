@@ -11,10 +11,11 @@ module SteamApiClient
 
       def initialize(name, type, from: name, optional: false, default: nil)
         @name = name
-        @type = type
-        @path = Array(from)
+        @type = Model.frozen_copy(type)
+        @path = Model.frozen_copy(Array(from))
         @optional = optional || !default.nil?
         @default = default.frozen? ? default : default.dup.freeze
+        freeze
       end
 
       # @param [Hash] json the model's JSON object
