@@ -89,16 +89,16 @@ module SteamApiClient
 
     # Added to every model class
     module ClassMethods
-      # The model's fields, frozen, for introspection and documentation checks
+      # The model's fields, frozen, for introspection and documentation checks; subclasses inherit them
       # @return [Hash{Symbol => Field}]
-      def fields = @fields
+      def fields = @fields || superclass.fields
 
       # Builds the model from Steam's JSON (a Hash with symbol keys)
       # @raise [Model::Error] if the JSON doesn't match the model
       def from_json(json)
         raise Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)
 
-        new(**@fields.transform_values { |field| field.read(json) })
+        new(**fields.transform_values { |field| field.read(json) })
       end
     end
 
