@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `app_details` returns `controller_support`, `capsule_image`, `capsule_image_v5`, `legal_notice` and `reviews` (press quotes). Each is `nil` when Steam leaves it out. If your specs build an `AppDetails` with `new`, pass the new fields too (#169).
+
 ## [1.12.0] - 2026-12-22
 
 ### Fixed

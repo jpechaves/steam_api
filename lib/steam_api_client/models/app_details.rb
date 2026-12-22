@@ -59,7 +59,8 @@ module SteamApiClient
   )
 
   # An app's store page, from `app_details`. Every field is nil when Steam leaves
-  # it out (e.g. when it isn't in the requested filters).
+  # it out (e.g. when it isn't in the requested filters). The age ratings (`ratings`)
+  # aren't here, because their boards and keys vary by app: read them with #retrieve_raw.
   # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#appdetails
   AppDetails = Model.define(
     app_id: [:integer, from: :steam_appid, optional: true],
@@ -98,7 +99,16 @@ module SteamApiClient
     support_info: [parts[:SupportInfo], optional: true],
     background: [:string, optional: true],
     background_raw: [:string, optional: true],
-    content_descriptors: [parts[:ContentDescriptors], optional: true]
+    content_descriptors: [parts[:ContentDescriptors], optional: true],
+    # e.g. "full"
+    controller_support: [:string, optional: true],
+    # 231x87 and 184x69 images
+    capsule_image: [:string, optional: true],
+    capsule_image_v5: [:string, from: :capsule_imagev5, optional: true],
+    # HTML
+    legal_notice: [:string, optional: true],
+    # Press quotes chosen by the publisher, as HTML
+    reviews: [:string, optional: true]
   ) do
     # Steam keys the response by app ID: {"570": {"success": true, "data": {...}}}.
     # Returns the data, or nil when the app is unavailable (success: false).
