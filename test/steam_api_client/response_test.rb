@@ -41,6 +41,12 @@ class ResponseTest < SteamApiClient::Test
     assert_equal({}, response_for("not json").to_h)
   end
 
+  ["", "null", "[]", '[{"a":1}]', "true", "123", '"text"', nil, [], [{"a" => 1}]].each do |body|
+    define_method(:"test_to_h_returns_an_empty_hash_for_the_body_#{body.inspect}") do
+      assert_equal({}, response_for(body).to_h)
+    end
+  end
+
   def test_json_returns_steams_json_untouched
     assert_equal({response: {player_level: "9"}}, response_for.json)
   end

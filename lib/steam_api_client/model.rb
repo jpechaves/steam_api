@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module SteamApiClient
   # Builds the immutable Data classes the endpoints return, from Steam's JSON:
   #
@@ -83,6 +85,17 @@ module SteamApiClient
       case value
       when Data then value.to_h
       when Array then value.map { |item| to_plain(item) }
+      else value
+      end
+    end
+
+    # A frozen copy of a declaration's list or string, so changing the original, or what
+    # a reader returns, can't change the declaration. Anything else is returned as it is.
+    # @api private
+    def self.frozen_copy(value)
+      case value
+      when Array then value.map { |item| frozen_copy(item) }.freeze
+      when String then value.dup.freeze
       else value
       end
     end

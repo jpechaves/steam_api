@@ -145,6 +145,17 @@ class ModelTest < SteamApiClient::Test
     assert_equal @item, @player.fields[:best].type
   end
 
+  def test_fields_and_their_paths_and_types_are_frozen_copies
+    path, type = %i[stats level], [:string]
+    field = SteamApiClient::Model.define(level: [type, from: path]).fields[:level]
+    path << :extra
+    type << :integer
+
+    assert_equal ["a"], field.read({stats: {level: ["a"]}})
+    assert_equal [:string], field.type
+    [field, field.type, field.instance_variable_get(:@path)].each { |value| assert_predicate value, :frozen? }
+  end
+
   def test_serializes_as_json_from_to_h
     built = @player.from_json({steamid: 1, personaname: "x", items: [{name: "hat"}], best: {name: "cap"}})
 
