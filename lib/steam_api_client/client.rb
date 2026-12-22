@@ -196,6 +196,8 @@ module SteamApiClient
       ::Faraday.new do |faraday|
         faraday.adapter(adapter)
         faraday.headers.update(DEFAULT_HEADERS)
+        # The default encoder rewrites ids[0]=1 as ids[]=1, which Steam ignores
+        faraday.options.params_encoder = ::Faraday::FlatParamsEncoder
         options = retry_options
         faraday.request(:retry, options) if options
         [config.connection, @connection_block].compact.each { |block| block.call(faraday) }

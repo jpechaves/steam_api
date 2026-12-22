@@ -266,7 +266,7 @@ client.player_bans.retrieve(steamids: [76561197960435530, 76561198000000001])
 
 `days_since_last_ban` counts from the last VAC or game ban (`0` when never banned). `number_of_game_bans` are bans set by game developers. `economy_ban` is the trade ban status: `"none"`, `"probation"` or `"banned"`.
 
-`bans` lists each ban as a `PlayerBan::Ban`, or is `[]` when Steam doesn't send the list, so check `number_of_vac_bans` and `number_of_game_bans` to tell whether a player is banned. `app_id_min` and `app_id_max` are the range of apps the ban covers, and `ban_start_time` a unix timestamp. Valve doesn't document the values of `ban_type` and `ban_provider_id`.
+`bans` lists each ban as a `PlayerBan::Ban`, or is `[]` when Steam doesn't send the list. Valve documents it, but in December 2026 Steam didn't send it to a regular API key for any of the 62 banned players checked, so use `number_of_vac_bans` and `number_of_game_bans` to tell whether a player is banned. `app_id_min` and `app_id_max` are the range of apps the ban covers, and `ban_start_time` a unix timestamp. Valve doesn't document the values of `ban_type` and `ban_provider_id`.
 
 #### `player_badges`
 
