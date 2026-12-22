@@ -31,7 +31,7 @@ module SteamApiClient
     number_of_game_bans: [:integer, from: :NumberOfGameBans],
     # Trade ban status: "none", "probation" or "banned"
     economy_ban: [:string, from: :EconomyBan],
-    # Each ban, [] when Steam doesn't list them
+    # Each ban, [] when Steam doesn't list them (which it may not do even for banned players)
     bans: [[ban], default: []]
   )
   PlayerBan.const_set(:Ban, ban)

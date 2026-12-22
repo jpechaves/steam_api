@@ -25,6 +25,18 @@ class ConnectionTest < SteamApiClient::Test
     assert_equal [URL], middleware.urls
   end
 
+  # Faraday's default encoder turns ids[0]=1 into ids[]=1, which Steam ignores. WebMock's
+  # stubs match both forms, so this checks the URL that is sent.
+  def test_sends_indexed_lists_with_their_indexes
+    middleware = recorder
+    stub_request(:get, /GetOwnedGames/).to_return(status: 200, body: '{"response":{}}')
+    client = SteamApiClient::Client.new(api_token: "test-key") { |faraday| faraday.use middleware }
+
+    client.player_owned_games.retrieve(steamid: 1, appids_filter: [440, 570])
+
+    assert_includes middleware.urls.first, "appids_filter%5B0%5D=440&appids_filter%5B1%5D=570"
+  end
+
   def test_runs_the_block_set_with_config_connection_on_every_client
     middleware = recorder
     SteamApiClient::Client.configure { |config| config.connection { |faraday| faraday.use middleware } }
