@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Model::Scalars.to_float` and `to_number` now accept scientific notation, leading plus signs, and leading decimals in numeric strings (#231).
 - `app_details` and `package_details` now raise `Errors::ResponseParseError` on malformed response envelopes and preserve the outer ID when `data` sends a null ID; `app_dlc` parses string status in base 10 and omits raw values from `Model::Error` (#232).
 
+### Security
+
+- Redact the API token, with or without `key=` before it, in the messages of HTTP errors that echo it and in the whole `#cause` chain of `ConnectionError`/`HttpTimeout`, and bound `Request::API_KEY_PARAM` at whitespace and HTML/quote delimiters (#233).
+
 ## [1.10.0] - 2026-12-17
 
 ### Added
