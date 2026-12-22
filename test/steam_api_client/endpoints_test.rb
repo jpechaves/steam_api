@@ -121,6 +121,16 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     assert_single result.games, app_id: 440, name: "Team Fortress 2", rtime_last_played: 1700000000
   end
 
+  def test_player_owned_games_sends_appids_filter_as_an_indexed_list
+    stub_steam("#{WEB_API}/IPlayerService/GetOwnedGames/v0001/?key=test-key&steamid=76561197960435530&include_appinfo=false&include_played_free_games=false&appids_filter%5B0%5D=440&appids_filter%5B1%5D=570", {
+      response: {game_count: 1, games: [{appid: 440, playtime_forever: 120}]}
+    })
+
+    result = client.player_owned_games.retrieve(steamid: 76561197960435530, appids_filter: [440, 570])
+
+    assert_single result.games, app_id: 440, playtime_forever: 120
+  end
+
   def test_player_recent_games_calls_get_recently_played_games_v0001_with_count
     stub_steam("#{WEB_API}/IPlayerService/GetRecentlyPlayedGames/v0001/?key=test-key&steamid=76561197960435530&count=5", {
       response: {total_count: 1, games: [{appid: 570, name: "Dota 2", playtime_2weeks: 60, playtime_forever: 600, img_icon_url: "icon"}]}

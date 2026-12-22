@@ -67,7 +67,7 @@ module SteamApiClient
         value = arguments.fetch(name) { param.default }
         next if value.nil? && param.default.nil?
 
-        query[param.as || name] = param.convert(name, value)
+        query.merge!(param.query(name, value))
       end
     end
 
