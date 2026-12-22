@@ -64,6 +64,44 @@ class ScriptCliTest < SteamApiClient::Test
     end
   end
 
+  def test_console_loads_the_bundled_gems_from_any_directory
+    Dir.mktmpdir do |dir|
+      # A HOME of its own, so IRB doesn't touch the developer's history
+      env = {"HOME" => dir, "IRBRC" => File::NULL}
+      input = 'puts ["bundled:", Bundler.default_gemfile, SteamApiClient::VERSION].join(" ")'
+      stdout, stderr, status = Bundler.with_unbundled_env do
+        Open3.capture3(env, RbConfig.ruby, File.join(BIN, "console"), stdin_data: "#{input}\nexit\n", chdir: dir)
+      end
+
+      assert_predicate status, :success?, stderr
+      assert_includes stdout, "bundled: #{File.expand_path("../Gemfile", BIN)} #{SteamApiClient::VERSION}"
+    end
+  end
+
+  # A copy of bin/lint next to a standardrb that only says where it runs
+  def test_lint_checks_the_project_from_any_directory
+    Dir.mktmpdir do |project|
+      bin = File.join(File.realpath(project), "bin")
+      FileUtils.mkdir_p(bin)
+      FileUtils.cp(%w[lint _script_helpers.rb].map { |name| File.join(BIN, name) }, bin)
+      File.write(File.join(bin, "standardrb"), %(#!/bin/sh\necho "standardrb $1 in $(pwd -P)"\n), perm: 0o755)
+
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, File.join(bin, "lint"), chdir: Dir.tmpdir)
+
+      assert_predicate status, :success?, combined(stdout, stderr)
+      assert_includes stdout, "standardrb --no-fix in #{File.dirname(bin)}"
+    end
+  end
+
+  ["", " ", nil, "[]"].each do |labels|
+    define_method(:"test_check_changelog_reads_the_pr_labels_#{labels.inspect}_as_none") do
+      stdout, stderr, status = Open3.capture3({"PR_LABELS" => labels}, RbConfig.ruby, File.join(BIN, "check_changelog"), "HEAD", chdir: File.dirname(BIN))
+
+      assert_predicate status, :success?, stderr
+      assert_includes stdout, "No user-visible files changed"
+    end
+  end
+
   def test_check_package_help_prints_usage_and_exits_zero
     stdout, stderr, status = run_script("check_package", "--help")
 
