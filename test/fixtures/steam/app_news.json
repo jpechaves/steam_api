@@ -1,0 +1,50 @@
+{
+  "appnews": {
+    "appid": 440,
+    "newsitems": [
+      {
+        "gid": "1851729137108504",
+        "title": "Team Fortress 2 Update Released",
+        "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851729137108504",
+        "is_external_url": true,
+        "author": "Example Author",
+        "contents": "An update to Team Fortress 2 has been released. The update will be applied automatically when you restart Team Fortress 2. The major changes include: Security fixes for Mann vs. Machine ",
+        "feedlabel": "Community Announcements",
+        "date": 1796776477,
+        "feedname": "steam_community_announcements",
+        "feed_type": 1,
+        "appid": 440,
+        "tags": [
+          "patchnotes"
+        ]
+      },
+      {
+        "gid": "1851729137108509",
+        "title": "Team Fortress 2 Update Released",
+        "url": "https://steamstore-a.akamaihd.net/news/externalpost/tf2_blog/1851729137108509",
+        "is_external_url": true,
+        "author": "",
+        "contents": "An update to Team Fortress 2 has been released. The update will be applied automatically when you restart Team Fortress 2. The major changes include: * Security fixes for Mann vs. Machine ",
+        "feedlabel": "TF2 Blog",
+        "date": 1796776440,
+        "feedname": "tf2_blog",
+        "feed_type": 0,
+        "appid": 440
+      },
+      {
+        "gid": "1851729137108506",
+        "title": "Team Fortress 2 Update Released",
+        "url": "https://store.steampowered.com/news/298076/",
+        "is_external_url": false,
+        "author": "Valve",
+        "contents": "An update to Team Fortress 2 has been released. The update will be applied automatically when you restart Team Fortress 2. The major changes include: * Security fixes for Mann vs. Machine; ",
+        "feedlabel": "Product Update",
+        "date": 1796776440,
+        "feedname": "steam_updates",
+        "feed_type": 0,
+        "appid": 440
+      }
+    ],
+    "count": 3998
+  }
+}
