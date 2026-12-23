@@ -77,7 +77,7 @@ client.app_details.retrieve(appid: 440, filters: ["basic"]).name        # => "Te
 client.game_current_players.retrieve(appid: 440)                        # => 88231
 ```
 
-Results are immutable `Data` objects with snake_case fields (or Integers, or Arrays of them). HTTP errors raise `SteamApiClient::Errors::*` classes, e.g. `HttpTooManyRequests` with `#retry_after`.
+Results are immutable `Data` objects with snake_case fields (or Integers, or Arrays of them). HTTP errors raise `SteamApiClient::Errors::*` classes, e.g. `HttpTooManyRequests` with `#retry_after`, and `rescue SteamApiClient::Errors::Error` catches them all.
 
 **See [docs/USAGE.md](https://github.com/jpechaves/steam_api/blob/main/docs/USAGE.md)** for every endpoint and what it returns, configuration (timeouts, retries, adapter, Faraday middleware, logging without leaking the key), errors and retries, and Steam's limits.
 

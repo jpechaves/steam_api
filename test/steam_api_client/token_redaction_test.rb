@@ -66,7 +66,7 @@ class TokenRedactionTest < SteamApiClient::Test
     [error.inspect, error.full_message, error.message].each { |text| refute_includes text, TOKEN }
     assert_includes error.message, "key=[REDACTED]&steamids=123"
     # ApiError#response is private, but error trackers can still capture the instance variable
-    assert_redacted error.instance_variable_get(:@response).inspect
+    assert_redacted error.response.inspect
   end
 
   def test_api_error_redacts_a_key_at_the_end_of_a_url_without_swallowing_trailing_text

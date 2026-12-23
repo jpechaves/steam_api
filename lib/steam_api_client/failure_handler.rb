@@ -27,7 +27,7 @@ module SteamApiClient
     def call(response)
       return unless response.fail?
 
-      raise ERRORS.fetch(response.status_code, Errors::ApiError), response
+      raise ERRORS.fetch(response.status_code, Errors::ApiError).new(response)
     end
   end
 end

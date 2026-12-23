@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require_relative "error"
+
 module SteamApiClient
   module Errors
     # Raised when Steam's answer can't be read into the endpoint's result,
     # e.g. the body isn't a JSON object or doesn't match the result's model.
     # The JSON::ParserError or SteamApiClient::Model::Error behind it is #cause.
-    class ResponseParseError < ::StandardError
+    class ResponseParseError < Error
       # @return [SteamApiClient::Response] Steam's answer
       attr_reader :response
 

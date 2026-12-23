@@ -1,36 +1,44 @@
 # frozen_string_literal: true
 
+require_relative "error"
+
 module SteamApiClient
-  # The errors a call to Steam can raise
   module Errors
     # Raised when Steam answers with an error status. The statuses below have their own
     # subclass; any other is a plain ApiError.
-    class ApiError < ::StandardError
+    class ApiError < Error
       # The most characters of the body shown in the message
       BODY_LIMIT = 512
       TRUNCATION_MARKER = "... (truncated)"
 
-      # @param [SteamApiClient::Response, nil] response Steam's answer, nil when there was
-      #   none (the request timed out)
+      # @return [SteamApiClient::Response, nil] Steam's answer, nil when there was none
+      #   (the request timed out)
+      attr_reader :response
+
+      # @param [SteamApiClient::Response, String, nil] response Steam's answer, or the message
+      #   alone, as in `raise HttpNotFound, "no such app"`
       # @param [String, nil] message replaces the message built from the response
       def initialize(response = nil, message = nil)
-        @http_status_code = response&.status_code
+        response, message = nil, message || response if response.is_a?(::String)
         @response = response
-        @request = response&.request
 
         super(message || build_description_message)
       end
 
-      private
+      # @return [Integer, nil] the HTTP status code, nil when there's no response
+      def status_code
+        response&.status_code
+      end
 
-      attr_accessor :http_status_code, :response
+      private
 
       def build_description_message
         body = response&.body.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?")
         # Before truncating, which could cut the token in two
-        body = @request.is_a?(Request) ? @request.redact(body) : Request.redact_key(body)
+        request = response&.request
+        body = request.is_a?(Request) ? request.redact(body) : Request.redact_key(body)
         body = "#{body[0, BODY_LIMIT - TRUNCATION_MARKER.length]}#{TRUNCATION_MARKER}" if body.length > BODY_LIMIT
-        "A request failed with the following status code: #{http_status_code} and body: #{body}".split.join(" ")
+        "A request failed with the following status code: #{status_code} and body: #{body}".split.join(" ")
       end
     end
 
