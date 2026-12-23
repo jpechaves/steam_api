@@ -33,6 +33,9 @@ module SteamApiClient
         raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !list
         check_bound(:min, min)
         check_bound(:max, max)
+        if min && max && min > max
+          raise ArgumentError, "min must not be greater than max, got min #{min} and max #{max}"
+        end
 
         @type = type
         @as = as

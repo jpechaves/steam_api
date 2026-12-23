@@ -141,6 +141,10 @@ class EndpointTest < SteamApiClient::Test
     end
   end
 
+  def test_param_rejects_min_greater_than_max
+    assert_argument_error("min must not be greater than max, got min 5 and max 2") { Param.integer_list(min: 5, max: 2) }
+  end
+
   def test_param_requires_at_least_min_items
     ids = Param.integer_list(min: 2)
 

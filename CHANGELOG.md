@@ -9,10 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Every error the gem defines inherits `SteamApiClient::Errors::Error`, so one `rescue` catches them all. Invalid arguments still raise `ArgumentError`. `ApiError` and its subclasses have public `status_code` and `response` readers, and can be raised with just a message, e.g. `raise SteamApiClient::Errors::HttpNotFound, "no such app"` in your specs (#155).
-- `player_summaries` and `player_bans` raise `ArgumentError` for an empty `steamids:` list before any request (it sent `?steamids=` to Steam). `app_list` checks that `max_results:` is between 1 and 50,000. List params take a `min:` bound and reject non-positive or non-Integer `min:`/`max:` declarations at load time (#237).
+- List params take a `min:` bound and reject non-positive or non-Integer `min:`/`max:` declarations, or a `min:` greater than `max:`, at load time (#237).
 
 ### Changed
 
+- `player_summaries` and `player_bans` raise `ArgumentError` for an empty `steamids:` list before any request (it used to send `?steamids=` to Steam). `app_list` checks that `max_results:` is between 1 and 50,000; values outside that range used to be accepted (`max_results: 0` returned 10,000 apps and values over 50,000 were capped) (#237).
 - `app_details` no longer sends an empty `filters=` param when `filters:` isn't given (#237).
 
 ### Fixed

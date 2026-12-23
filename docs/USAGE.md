@@ -139,7 +139,7 @@ A 🔑 means the endpoint needs an API key.
 
 #### `player_summaries`
 
-🔑 Profiles of 1 to 100 players. Steam leaves out IDs it doesn't know. An empty list or more than 100 IDs raise `ArgumentError` (Steam would send `?steamids=` or silently ignore the rest); split longer lists into batches:
+🔑 Profiles of 1 to 100 players. Steam leaves out IDs it doesn't know. An empty list or more than 100 IDs raise `ArgumentError` (Steam would silently ignore any past 100); split longer lists into batches:
 
 ```ruby
 players = ids.each_slice(100).flat_map { |batch| client.player_summaries.retrieve(steamids: batch) }
@@ -256,7 +256,7 @@ Stat values are Integers or Floats, as the game defines them. A private profile,
 
 #### `player_bans`
 
-🔑 The ban status of 1 to 100 players. Steam leaves out IDs it doesn't know. An empty list or more than 100 IDs raise `ArgumentError` (Steam would send `?steamids=` or silently ignore the rest); batch them as for `player_summaries`.
+🔑 The ban status of 1 to 100 players. Steam leaves out IDs it doesn't know. An empty list or more than 100 IDs raise `ArgumentError` (Steam would silently ignore any past 100); batch them as for `player_summaries`.
 
 ```ruby
 client.player_bans.retrieve(steamids: [76561197960435530, 76561198000000001])
