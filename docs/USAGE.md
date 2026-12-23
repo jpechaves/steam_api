@@ -501,7 +501,7 @@ An unknown app raises `Errors::HttpNotFound`.
 
 Results are immutable [`Data`](https://docs.ruby-lang.org/en/3.3/Data.html) objects, Integers, or Arrays of them:
 
-- They compare by value, are frozen, and work with pattern matching:
+- They compare by value, are deeply frozen (strings and lists included), and work with pattern matching:
 
   ```ruby
   case client.player_summaries.retrieve(steamids: [id]).first

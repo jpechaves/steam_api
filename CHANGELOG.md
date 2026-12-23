@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Every error the gem defines inherits `SteamApiClient::Errors::Error`, so one `rescue` catches them all. Invalid arguments still raise `ArgumentError`. `ApiError` and its subclasses have public `status_code` and `response` readers, and can be raised with just a message, e.g. `raise SteamApiClient::Errors::HttpNotFound, "no such app"` in your specs (#155).
 
+### Changed
+
+- Results are now frozen all the way down: strings and lists returned by models and endpoints are frozen too, so `persona_name << "..."` and `tags.clear` raise `FrozenError` as the docs promise. `to_h` still returns a new mutable Hash, but the strings in it are frozen (#156).
+
 ### Fixed
 
 - `pp` and `pretty_inspect` on a model now shorten long strings and lists the same way `#inspect` does, instead of printing full HTML descriptions and long arrays (#236).

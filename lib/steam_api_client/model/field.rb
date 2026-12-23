@@ -19,7 +19,7 @@ module SteamApiClient
         @type = Model.frozen_copy(type)
         @path = Model.frozen_copy(Array(from))
         @optional = optional || !default.nil?
-        @default = default.frozen? ? default : default.dup.freeze
+        @default = Model.frozen_copy(default)
         freeze
       end
 

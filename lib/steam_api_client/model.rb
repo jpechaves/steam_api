@@ -74,7 +74,7 @@ module SteamApiClient
     def self.cast_list(type, value)
       raise Error, "expected a list, got #{value.class}" unless value.is_a?(Array)
 
-      value.map { |item| cast(type, item) }
+      value.map { |item| cast(type, item) }.freeze
     end
     private_class_method :cast_list
 

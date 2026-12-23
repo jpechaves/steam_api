@@ -47,11 +47,12 @@ module SteamApiClient
         invalid("a number", value)
       end
 
-      # A String, or a number as text
+      # A frozen String, or a number as text
       # @return [String]
       def self.to_string(value)
-        return value if value.is_a?(::String)
-        return value.to_s if value.is_a?(::Numeric)
+        return value if value.is_a?(::String) && value.frozen?
+        return value.dup.freeze if value.is_a?(::String)
+        return value.to_s.freeze if value.is_a?(::Numeric)
 
         invalid("a String", value)
       end
