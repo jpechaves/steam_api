@@ -1,0 +1,18 @@
+{
+  "achievementpercentages": {
+    "achievements": [
+      {
+        "name": "TF_SCOUT_LONG_DISTANCE_RUNNER",
+        "percent": "49.4"
+      },
+      {
+        "name": "TF_HEAVY_DAMAGE_TAKEN",
+        "percent": "39.8"
+      },
+      {
+        "name": "TF_GET_CONSECUTIVEKILLS_NODEATHS",
+        "percent": "36.0"
+      }
+    ]
+  }
+}
