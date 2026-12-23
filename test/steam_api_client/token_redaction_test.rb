@@ -45,7 +45,7 @@ class TokenRedactionTest < SteamApiClient::Test
   def test_request_shows_urls_without_a_key_as_they_are
     storefront = SteamApiClient::Request.new(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 570}, client: client)
 
-    assert_equal "#<SteamApiClient::Request GET https://store.steampowered.com/api/appdetails/?appids=570&filters=&cc=US&l=en>", storefront.inspect
+    assert_equal "#<SteamApiClient::Request GET https://store.steampowered.com/api/appdetails/?appids=570&cc=US&l=en>", storefront.inspect
   end
 
   def test_response_hides_the_key_of_the_request_it_holds

@@ -16,7 +16,7 @@ class RequestTest < SteamApiClient::Test
   def test_builds_the_storefront_url_without_the_key
     request = build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123})
 
-    assert_equal "https://store.steampowered.com/api/appdetails/?appids=123&filters=&cc=US&l=en", request.send(:url)
+    assert_equal "https://store.steampowered.com/api/appdetails/?appids=123&cc=US&l=en", request.send(:url)
   end
 
   def test_checks_the_params_before_anything_else

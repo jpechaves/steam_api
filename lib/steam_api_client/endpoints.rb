@@ -29,8 +29,8 @@ module SteamApiClient
         :app_details, "appdetails/", api: :store, key: false, returns: AppDetails, at: AppDetails.method(:unwrap),
         params: {
           appid: param.integer(as: :appids),
-          # e.g. ["basic", "price_overview"]; every field when empty
-          filters: param.string_list(default: []),
+          # e.g. ["basic", "price_overview"]; every field when left out
+          filters: param.string_list(default: nil),
           **store_params
         }
       ),
@@ -67,8 +67,8 @@ module SteamApiClient
           if_modified_since: param.integer(default: 0),
           # The previous page's last_app_id (0 for the first page)
           last_appid: param.integer(default: 0),
-          # Apps per page, up to 50,000
-          max_results: param.integer(default: 10_000),
+          # Apps per page, from 1 to 50,000
+          max_results: param.integer(default: 10_000, in: 1..50_000),
           # Only apps with a description in this language, e.g. "portuguese"
           have_description_language: param.string(default: nil)
         }
@@ -155,11 +155,11 @@ module SteamApiClient
         params: {steamid: param.integer}
       ),
 
-      # Ban status of up to 100 players => [PlayerBan] (unknown IDs are left out; more than 100 raise ArgumentError)
+      # Ban status of up to 100 players => [PlayerBan] (unknown IDs are left out; an empty list or more than 100 raise ArgumentError)
       # @see https://steamapi.xpaw.me/#ISteamUser/GetPlayerBans
       Endpoint.new(
         :player_bans, "ISteamUser/GetPlayerBans/v1/", returns: [PlayerBan], at: %i[players],
-        params: {steamids: param.integer_list(max: 100)}
+        params: {steamids: param.integer_list(min: 1, max: 100)}
       ),
 
       # The apps a player follows in the store => [Integer] app IDs ([] when not public)
@@ -224,11 +224,11 @@ module SteamApiClient
         }
       ),
 
-      # Profile summaries of up to 100 players => [PlayerSummary] (unknown IDs are left out; more than 100 raise ArgumentError)
+      # Profile summaries of up to 100 players => [PlayerSummary] (unknown IDs are left out; an empty list or more than 100 raise ArgumentError)
       # @see https://developer.valvesoftware.com/wiki/Steam_Web_API#GetPlayerSummaries_.28v0002.29
       Endpoint.new(
         :player_summaries, "ISteamUser/GetPlayerSummaries/v0002/", returns: [PlayerSummary], at: %i[response players],
-        params: {steamids: param.integer_list(max: 100)}
+        params: {steamids: param.integer_list(min: 1, max: 100)}
       ),
 
       # A player's wishlist => [WishlistItem] ([] when empty or not public)
