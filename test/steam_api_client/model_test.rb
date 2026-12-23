@@ -1,4 +1,5 @@
 require "test_helper"
+require "pp"
 
 class ModelTest < SteamApiClient::Test
   Model = SteamApiClient::Model
@@ -170,6 +171,16 @@ class ModelTest < SteamApiClient::Test
     assert_operator built.inspect.length, :<=, SteamApiClient::Model::INSPECT_LIMIT
     assert_includes built.inspect, "name="
     assert_includes built.inspect, "..."
+  end
+
+  def test_pretty_print_is_bounded_like_inspect
+    built = @item.from_json({name: "x" * 5000, count: 1})
+    tags = Model.define(tags: [[:string], default: []]).from_json({tags: Array.new(100) { "tag" }})
+
+    assert_operator built.pretty_inspect.length, :<=, SteamApiClient::Model::INSPECT_LIMIT + 1
+    assert_includes built.pretty_inspect, "name="
+    assert_operator tags.pretty_inspect.length, :<=, SteamApiClient::Model::INSPECT_LIMIT + 1
+    assert_includes tags.pretty_inspect, "..."
   end
 
   def test_to_s_uses_the_bounded_inspect_output

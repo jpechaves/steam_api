@@ -149,6 +149,14 @@ module SteamApiClient
       end
       alias_method :to_s, :inspect
 
+      # Makes `pp` (and `pretty_inspect`) use the same bounded output as #inspect,
+      # instead of Data's own pretty_print, which prints every value in full.
+      # @param [PP] q the pretty-printer
+      # @return [void]
+      def pretty_print(q)
+        q.text(inspect)
+      end
+
       private
 
       def inspect_value(value)
