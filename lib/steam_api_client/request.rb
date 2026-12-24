@@ -116,7 +116,7 @@ module SteamApiClient
     # The API key goes first, then the endpoint's params
     def build_url(query)
       query = {key: client.api_token}.merge(query) if endpoint.key?
-      base = (endpoint.api == :store) ? client.storefront_endpoint : client.base_endpoint
+      base = (endpoint.api == :store) ? client.store_url : client.base_url
 
       url = URI.join(base, endpoint.path)
       url.query = URI.encode_www_form(query)

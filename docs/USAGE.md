@@ -31,6 +31,8 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | Setting | Default | Meaning |
 |---|---|---|
 | `api_token` | `nil` | Steam Web API key |
+| `base_url` | `https://api.steampowered.com` | Where the Steam Web API's paths start (e.g. a proxy or mirror) |
+| `store_url` | `https://store.steampowered.com/api/` | Where the Storefront API's paths start |
 | `timeout` | `10` | Seconds to wait for Steam's answer. With `:net_http` this limits each read, so an answer that arrives slowly can take longer in total |
 | `connect_timeout` | `5` | Seconds to open the connection |
 | `adapter` | `:net_http` | [Faraday adapter](https://lostisland.github.io/faraday/#/adapters/index); add its gem to your Gemfile |

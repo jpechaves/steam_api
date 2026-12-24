@@ -4,6 +4,8 @@ module SteamApiClient
   # Global defaults for every Client, set with `SteamApiClient::Client.configure`.
   # Values given to Client.new override them.
   class Configuration
+    DEFAULT_BASE_URL = "https://api.steampowered.com"
+    DEFAULT_STORE_URL = "https://store.steampowered.com/api/"
     DEFAULT_TIMEOUT = 10
     DEFAULT_CONNECT_TIMEOUT = 5
     DEFAULT_ADAPTER = :net_http
@@ -12,6 +14,10 @@ module SteamApiClient
 
     # Steam Web API token, sent on the endpoints that need one
     attr_accessor :api_token
+    # Where the Steam Web API's paths start, e.g. a proxy or mirror
+    attr_accessor :base_url
+    # Where the Storefront API's paths start
+    attr_accessor :store_url
     # How long to wait for Steam's answer, in seconds. With :net_http this limits each read,
     # not the whole request: an answer that arrives slowly, in pieces, can take longer.
     attr_accessor :timeout
@@ -29,6 +35,8 @@ module SteamApiClient
 
     def initialize
       @api_token = nil
+      @base_url = DEFAULT_BASE_URL
+      @store_url = DEFAULT_STORE_URL
       @timeout = DEFAULT_TIMEOUT
       @connect_timeout = DEFAULT_CONNECT_TIMEOUT
       @adapter = DEFAULT_ADAPTER
@@ -57,8 +65,8 @@ module SteamApiClient
     # @return [Hash{Symbol => Object}] the settings, with the token redacted. The connection block is left out.
     def to_h
       {
-        api_token: token? ? "[REDACTED]" : nil, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter,
-        retries: retries, max_retry_wait: max_retry_wait
+        api_token: token? ? "[REDACTED]" : nil, base_url: base_url, store_url: store_url, timeout: timeout,
+        connect_timeout: connect_timeout, adapter: adapter, retries: retries, max_retry_wait: max_retry_wait
       }
     end
 
@@ -73,7 +81,8 @@ module SteamApiClient
     # @return [String]
     def self.inspect_settings(object)
       token = object.api_token.to_s.empty? ? "nil" : "[REDACTED]"
-      settings = "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
+      settings = "base_url=#{object.base_url.inspect} store_url=#{object.store_url.inspect} " \
+        "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
         "retries=#{object.retries} max_retry_wait=#{object.max_retry_wait}"
       "#<#{object.class.name} api_token=#{token} #{settings}>"
     end
