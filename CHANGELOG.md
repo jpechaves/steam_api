@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Every error the gem defines inherits `SteamApiClient::Errors::Error`, so one `rescue` catches them all. Invalid arguments still raise `ArgumentError`. `ApiError` and its subclasses have public `status_code` and `response` readers, and can be raised with just a message, e.g. `raise SteamApiClient::Errors::HttpNotFound, "no such app"` in your specs (#155).
 
+### Changed
+
+- Internal cleanup: `Endpoint::KeyPath` and `Model::Field` share one path helper, `Endpoint::Param` takes `allowed:` instead of `in:`, and internal endpoint/model constants are private (#163).
+
 ### Fixed
 
 - `pp` and `pretty_inspect` on a model now shorten long strings and lists the same way `#inspect` does, instead of printing full HTML descriptions and long arrays (#236).

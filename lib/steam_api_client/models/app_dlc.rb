@@ -41,7 +41,7 @@ module SteamApiClient
       raise Model::Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)
 
       raw_status = json[:status]
-      status = (raw_status.is_a?(String) && raw_status.match?(Model::Scalars::INTEGER)) ? Integer(raw_status, 10) : raw_status
+      status = (raw_status.is_a?(String) && raw_status.match?(/\A-?\d+\z/)) ? Integer(raw_status, 10) : raw_status
       return json if status == 1
       return if status == 2
 

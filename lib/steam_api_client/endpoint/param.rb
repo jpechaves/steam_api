@@ -21,17 +21,17 @@ module SteamApiClient
       # @param [Symbol, nil] as the name Steam uses for the param, when it differs
       # @param [Object] default the value used when the keyword isn't given. Without one, the keyword is required.
       #   With nil, the param is only sent when it's given.
-      # @param [Array, nil] in the only values allowed
+      # @param [Array, nil] allowed the only values allowed
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
       # @raise [ArgumentError] on an unknown type, or a max for a param that isn't a list
-      def initialize(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)
+      def initialize(type, as: nil, default: NO_DEFAULT, allowed: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
         raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !type.end_with?("_list")
 
         @type = type
         @as = as
         @default = Model.frozen_copy(default)
-        @allowed = Model.frozen_copy(binding.local_variable_get(:in))
+        @allowed = Model.frozen_copy(allowed)
         @max = max
         freeze
       end
