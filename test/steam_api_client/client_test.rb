@@ -98,6 +98,33 @@ class ClientTest < SteamApiClient::Test
     assert_attributes Client.new(retries: 0, max_retry_wait: 1), retries: 0, max_retry_wait: 1
   end
 
+  def test_base_url_defaults_to_steams_web_api_and_falls_back_to_the_configured_one
+    assert_equal "https://api.steampowered.com", Client.new.base_url
+
+    Client.configure { |config| config.base_url = "https://steam-proxy.example/api" }
+
+    assert_equal "https://steam-proxy.example/api", Client.new.base_url
+  end
+
+  def test_store_url_defaults_to_steams_storefront_api_and_falls_back_to_the_configured_one
+    assert_equal "https://store.steampowered.com/api/", Client.new.store_url
+
+    Client.configure { |config| config.store_url = "https://store-proxy.example/api/" }
+
+    assert_equal "https://store-proxy.example/api/", Client.new.store_url
+  end
+
+  def test_base_url_and_store_url_prefer_the_ones_given_to_the_instance
+    Client.configure do |config|
+      config.base_url = "https://steam-proxy.example/api"
+      config.store_url = "https://store-proxy.example/api/"
+    end
+    client = Client.new(base_url: "https://instance.example/api", store_url: "https://store-instance.example/api/")
+
+    assert_equal "https://instance.example/api", client.base_url
+    assert_equal "https://store-instance.example/api/", client.store_url
+  end
+
   def test_base_endpoint
     assert_equal "https://api.steampowered.com", Client.new.base_endpoint
   end

@@ -6,34 +6,36 @@ class ConfigurationTest < SteamApiClient::Test
   end
 
   def test_has_no_token_default_timeouts_the_net_http_adapter_and_no_retries
-    assert_attributes @config, api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30
+    assert_attributes @config, api_token: nil, base_url: "https://api.steampowered.com", store_url: "https://store.steampowered.com/api/", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30
   end
 
   def test_lets_every_setting_be_changed
     @config.api_token = "token"
+    @config.base_url = "https://steam-proxy.example/api"
+    @config.store_url = "https://store-proxy.example/api/"
     @config.timeout = 30
     @config.connect_timeout = 2
     @config.adapter = :test
     @config.retries = 3
     @config.max_retry_wait = 10
 
-    assert_attributes @config, api_token: "token", timeout: 30, connect_timeout: 2, adapter: :test, retries: 3, max_retry_wait: 10
+    assert_attributes @config, api_token: "token", base_url: "https://steam-proxy.example/api", store_url: "https://store-proxy.example/api/", timeout: 30, connect_timeout: 2, adapter: :test, retries: 3, max_retry_wait: 10
   end
 
   def test_returns_the_settings_as_a_hash
-    assert_equal({api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
+    assert_equal({api_token: nil, base_url: "https://api.steampowered.com", store_url: "https://store.steampowered.com/api/", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
 
   def test_keeps_the_token_out_of_inspect
     @config.api_token = "SECRET-TOKEN-123"
 
-    assert_equal "#<SteamApiClient::Configuration api_token=[REDACTED] timeout=10 connect_timeout=5 adapter=:net_http retries=0 max_retry_wait=30>", @config.inspect
+    assert_equal "#<SteamApiClient::Configuration api_token=[REDACTED] base_url=\"https://api.steampowered.com\" store_url=\"https://store.steampowered.com/api/\" timeout=10 connect_timeout=5 adapter=:net_http retries=0 max_retry_wait=30>", @config.inspect
   end
 
   def test_redacts_a_configured_token_in_to_h
     @config.api_token = "SECRET-TOKEN-123"
 
-    assert_equal({api_token: "[REDACTED]", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
+    assert_equal({api_token: "[REDACTED]", base_url: "https://api.steampowered.com", store_url: "https://store.steampowered.com/api/", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
 
   def test_shows_an_empty_token_as_none_in_to_h_and_inspect
