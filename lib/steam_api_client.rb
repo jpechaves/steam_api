@@ -8,6 +8,7 @@ require "faraday/retry"
 
 require_relative "steam_api_client/version"
 require_relative "steam_api_client/configuration"
+require_relative "steam_api_client/path"
 require_relative "steam_api_client/model"
 require_relative "steam_api_client/model/scalars"
 require_relative "steam_api_client/model/field"

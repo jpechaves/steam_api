@@ -21,11 +21,11 @@ module SteamApiClient
       # @param [Symbol, nil] as the name Steam uses for the param, when it differs
       # @param [Object] default the value used when the keyword isn't given. Without one, the keyword is required.
       #   With nil, the param is only sent when it's given.
-      # @param [Array, Range, nil] in the only values allowed (a Range checks the bounds)
+      # @param [Array, Range, nil] allowed the only values allowed (a Range checks the bounds)
       # @param [Integer, nil] min the fewest items a list may have
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
       # @raise [ArgumentError] on an unknown type, a bound for a param that isn't a list, or a bound that isn't a positive Integer
-      def initialize(type, as: nil, default: NO_DEFAULT, in: nil, min: nil, max: nil)
+      def initialize(type, as: nil, default: NO_DEFAULT, allowed: nil, min: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
 
         list = type.end_with?("_list")
@@ -40,7 +40,7 @@ module SteamApiClient
         @type = type
         @as = as
         @default = Model.frozen_copy(default)
-        @allowed = Model.frozen_copy(binding.local_variable_get(:in))
+        @allowed = Model.frozen_copy(allowed)
         # An indexed list without items would send no filter at all
         @min = min || ((type == :indexed_integer_list) ? 1 : nil)
         @max = max

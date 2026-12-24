@@ -71,5 +71,7 @@ module SteamApiClient
         raise Error, "expected #{expected}, got #{value.class}"
       end
     end
+
+    private_constant :Scalars
   end
 end
