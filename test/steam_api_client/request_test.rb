@@ -19,6 +19,17 @@ class RequestTest < SteamApiClient::Test
     assert_equal "https://store.steampowered.com/api/appdetails/?appids=123&filters=&cc=US&l=en", request.send(:url)
   end
 
+  def test_builds_urls_from_configured_base_and_store_urls
+    client = SteamApiClient::Client.new(
+      api_token: "test_api_key", base_url: "https://steam-proxy.example/api/", store_url: "https://store-proxy.example/api/"
+    )
+
+    assert_equal "https://steam-proxy.example/api/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123",
+      build(client: client).send(:url)
+    assert_equal "https://store-proxy.example/api/appdetails/?appids=123&filters=&cc=US&l=en",
+      build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123}, client: client).send(:url)
+  end
+
   def test_checks_the_params_before_anything_else
     error = assert_raises(ArgumentError) { build(params: {}, client: SteamApiClient::Client.new) }
     assert_equal "missing keyword: :steamids", error.message
