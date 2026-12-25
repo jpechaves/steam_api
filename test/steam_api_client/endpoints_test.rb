@@ -64,6 +64,17 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     end
   end
 
+  # An empty list would send ?steamids= to Steam
+  %i[player_summaries player_bans].each do |name|
+    define_method(:"test_#{name}_rejects_empty_steamids_without_calling_steam") do
+      stub = stub_request(:get, /steampowered/).to_return(status: 200, body: "{}")
+
+      error = assert_raises(ArgumentError) { client.public_send(name).retrieve(steamids: []) }
+      assert_equal "steamids must have at least 1 item, got 0", error.message
+      assert_not_requested stub
+    end
+  end
+
   def test_player_badges_calls_get_badges_v1
     stub_steam("#{WEB_API}/IPlayerService/GetBadges/v1/?key=test-key&steamid=76561197960435530", {
       response: {badges: [{badgeid: 13, level: 5, completion_time: 1700000000, xp: 100, scarcity: 1000}],
@@ -345,8 +356,26 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     assert_equal [], client.player_friends.retrieve(steamid: 1)
   end
 
+  def test_app_details_omits_filters_when_unset
+    stub_steam("#{STORE_API}/appdetails/?appids=570&cc=US&l=en", {"570" => {success: true, data: {type: "game", name: "Dota 2", is_free: true}}})
+
+    result = client.app_details.retrieve(appid: 570)
+
+    assert_attributes result, app_id: 570, name: "Dota 2"
+  end
+
+  def test_app_list_requires_max_results_between_1_and_50000_without_calling_steam
+    stub = stub_request(:get, /steampowered/).to_return(status: 200, body: "{}")
+
+    [0, -1, 50_001].each do |bad|
+      error = assert_raises(ArgumentError) { client.app_list.retrieve(max_results: bad) }
+      assert_equal "max_results must be between 1 and 50000, got #{bad}", error.message
+    end
+    assert_not_requested stub
+  end
+
   def test_returns_nil_for_an_unavailable_app
-    stub_steam("#{STORE_API}/appdetails/?appids=1&filters=&cc=US&l=en", {"1": {success: false}})
+    stub_steam("#{STORE_API}/appdetails/?appids=1&cc=US&l=en", {"1": {success: false}})
 
     assert_nil client.app_details.retrieve(appid: 1)
   end
