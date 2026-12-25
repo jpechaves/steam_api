@@ -31,16 +31,40 @@ class FeaturedFixtureTest < SteamApiClient::Test
       id: 2124120, discounted: false, original_price: 2999, final_price: 2999, discount_expiration: nil, controller_support: "full"
   end
 
-  def test_featured_categories_parses_the_named_lists_and_leaves_the_others_to_retrieve_raw
+  def test_featured_categories_parses_the_named_lists_and_leaves_genres_and_trailers_to_retrieve_raw
     result = categories
 
     assert_kind_of SteamApiClient::FeaturedCategories, result
-    assert_equal %i[specials coming_soon top_sellers new_releases], result.to_h.keys
+    assert_equal %i[specials coming_soon top_sellers new_releases spotlights daily_deal], result.to_h.keys
     assert_kind_of SteamApiClient::FeaturedCategories::Category, result.specials
     assert_attributes result.specials, id: "cat_specials", name: "Specials"
     assert_equal 1, result.specials.items.size
     assert_attributes result.specials.items.first, id: 4348910, discounted: true
     [result.coming_soon, result.top_sellers].each { |category| assert_all_kind_of SteamApiClient::FeaturedItem, category.items }
+  end
+
+  def test_featured_categories_parses_the_numeric_spotlights_and_daily_deal
+    result = categories
+
+    assert_kind_of SteamApiClient::FeaturedCategories::SpotlightCategory, result.spotlights
+    assert_attributes result.spotlights, id: "cat_spotlight", name: "Spotlights"
+    assert_all_kind_of SteamApiClient::FeaturedCategories::Spotlight, result.spotlights.items
+    spotlight = result.spotlights.items.first
+    assert_attributes spotlight, name: "MIDWEEK DEAL", body: "Offer ends %1$s."
+    assert spotlight.header_image.start_with?("https://")
+    assert spotlight.url.start_with?("https://store.steampowered.com/")
+
+    assert_kind_of SteamApiClient::FeaturedCategories::Category, result.daily_deal
+    assert_attributes result.daily_deal, id: "cat_dailydeal", name: "Daily Deal"
+    assert_all_kind_of SteamApiClient::FeaturedItem, result.daily_deal.items
+    assert_attributes result.daily_deal.items.first,
+      id: 1167950, name: "Vampire's Fall: Origins", discounted: true, original_price: 1299, final_price: 129, discount_percent: 90
+  end
+
+  def test_featured_item_reads_headline_when_steam_sends_it
+    item = SteamApiClient::FeaturedItem.from_json({id: 440, headline: "Weekend Deal"})
+
+    assert_attributes item, id: 440, headline: "Weekend Deal"
   end
 
   def test_featured_categories_reads_a_free_apps_original_price_as_nil

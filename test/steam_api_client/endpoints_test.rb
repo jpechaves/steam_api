@@ -148,7 +148,7 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     result = client.player_achievements.retrieve(appid: 440, steamid: 76561197960435530)
 
     assert_equal "Team Fortress 2", result.game_name
-    assert_single result.achievements, api_name: "TF_PLAY_GAME_EVERYCLASS", achieved: true, name: nil, description: nil
+    assert_single result.achievements, name: "TF_PLAY_GAME_EVERYCLASS", achieved: true, display_name: nil, description: nil
   end
 
   def test_player_achievements_returns_names_and_descriptions_in_the_locale
@@ -158,7 +158,7 @@ class SteamApiEndpointsTest < SteamApiClient::Test
 
     result = client.player_achievements.retrieve(appid: 440, steamid: 76561197960435530, locale: "english")
 
-    assert_single result.achievements, name: "Head of the Class", description: "Play a complete round with every class."
+    assert_single result.achievements, name: "TF_PLAY_GAME_EVERYCLASS", display_name: "Head of the Class", description: "Play a complete round with every class."
   end
 
   def test_player_game_stats_calls_get_user_stats_for_game_v0002

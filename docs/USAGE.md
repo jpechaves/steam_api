@@ -235,8 +235,8 @@ recent = client.player_recent_games.retrieve(steamid: 76561198000000001, count: 
 stats = client.player_achievements.retrieve(appid: 440, steamid: 76561198000000001)
 stats.game_name # => "Team Fortress 2"
 stats.achievements.first
-# => #<data SteamApiClient::PlayerAchievements::Achievement api_name="TF_PLAY_GAME_EVERYCLASS", achieved=true, unlock_time=1262304000,
-#     name=nil, description=nil>
+# => #<data SteamApiClient::PlayerAchievements::Achievement name="TF_PLAY_GAME_EVERYCLASS", achieved=true, unlock_time=1262304000,
+#     display_name=nil, description=nil>
 stats.achievements.count(&:achieved) # => 95
 ```
 
@@ -394,7 +394,7 @@ featured.featured_win.first
 
 `SteamApiClient::Featured` fields: `large_capsules`, `featured_win`, `featured_mac`, `featured_linux` (each a list of `FeaturedItem`, `[]` when empty), `layout`.
 
-`SteamApiClient::FeaturedItem` fields: `id`, `type` (`0` for apps), `name`, `discounted`, `discount_percent`, `original_price` and `final_price` (in cents; `original_price` is `nil` for free apps), `currency`, `discount_expiration` (unix time, `nil` when not discounted), `large_capsule_image`, `small_capsule_image`, `header_image`, `windows_available`, `mac_available`, `linux_available`, `streaming_video_available`, `controller_support`.
+`SteamApiClient::FeaturedItem` fields: `id`, `type` (`0` for apps), `name`, `discounted`, `discount_percent`, `original_price` and `final_price` (in cents; `original_price` is `nil` for free apps), `currency`, `discount_expiration` (unix time, `nil` when not discounted), `large_capsule_image`, `small_capsule_image`, `header_image`, `headline`, `windows_available`, `mac_available`, `linux_available`, `streaming_video_available`, `controller_support`.
 
 #### `featured_categories`
 
@@ -407,7 +407,7 @@ lists.specials
 lists.top_sellers.items.map(&:name)
 ```
 
-`SteamApiClient::FeaturedCategories` fields: `specials`, `coming_soon`, `top_sellers`, `new_releases`, each a `FeaturedCategories::Category` (`id`, `name` in the requested language, `items`: `FeaturedItem`), or `nil` when Steam leaves the list out. Steam also sends the spotlights, the daily deal, genres and trailers, whose shapes vary: use `retrieve_raw` for those.
+`SteamApiClient::FeaturedCategories` fields: `specials`, `coming_soon`, `top_sellers`, `new_releases` and `daily_deal`, each a `FeaturedCategories::Category` (`id`, `name` in the requested language, `items`: `FeaturedItem`), and `spotlights`, a `FeaturedCategories::SpotlightCategory` (`id`, `name`, `items`: `Spotlight` with `name`, `header_image`, `body`, `url`). Each is `nil` when Steam leaves the list out. Genres and trailers vary in shape: use `retrieve_raw` for those.
 
 #### `app_list`
 
@@ -482,7 +482,7 @@ Achievement `name`s are the API names `player_achievements` and `app_global_achi
 
 ```ruby
 titles = schema.achievements.to_h { [_1.name, _1.display_name] }
-client.player_achievements.retrieve(appid: 620, steamid: id).achievements.select(&:achieved).map { titles[_1.api_name] }
+client.player_achievements.retrieve(appid: 620, steamid: id).achievements.select(&:achieved).map { titles[_1.name] }
 ```
 
 Hidden achievements usually have no `description` (`nil`). `game_name` is often `""` or an internal name. An unknown app raises `Errors::HttpBadRequest`, and an unreleased one `Errors::HttpForbidden`.
@@ -643,7 +643,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::AppDetails::HighlightedAchievement`
 
-`name`, `path`
+`name`, `path`, `hidden`, `archived`
 
 #### `SteamApiClient::AppDetails::Metacritic`
 
@@ -727,15 +727,23 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::FeaturedCategories`
 
-`specials`, `coming_soon`, `top_sellers`, `new_releases`
+`specials`, `coming_soon`, `top_sellers`, `new_releases`, `spotlights`, `daily_deal`
 
 #### `SteamApiClient::FeaturedCategories::Category`
 
 `id`, `name`, `items`
 
+#### `SteamApiClient::FeaturedCategories::Spotlight`
+
+`name`, `header_image`, `body`, `url`
+
+#### `SteamApiClient::FeaturedCategories::SpotlightCategory`
+
+`id`, `name`, `items`
+
 #### `SteamApiClient::FeaturedItem`
 
-`id`, `type`, `name`, `discounted`, `discount_percent`, `original_price`, `final_price`, `currency`, `discount_expiration`, `large_capsule_image`, `small_capsule_image`, `header_image`, `windows_available`, `mac_available`, `linux_available`, `streaming_video_available`, `controller_support`
+`id`, `type`, `name`, `discounted`, `discount_percent`, `original_price`, `final_price`, `currency`, `discount_expiration`, `large_capsule_image`, `small_capsule_image`, `header_image`, `headline`, `windows_available`, `mac_available`, `linux_available`, `streaming_video_available`, `controller_support`
 
 #### `SteamApiClient::Friend`
 
@@ -779,7 +787,7 @@ The lists below match `Model.fields`; the docs test checks that every endpoint a
 
 #### `SteamApiClient::PlayerAchievements::Achievement`
 
-`api_name`, `achieved`, `unlock_time`, `name`, `description`
+`name`, `achieved`, `unlock_time`, `display_name`, `description`
 
 #### `SteamApiClient::PlayerBadges`
 
