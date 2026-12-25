@@ -21,8 +21,9 @@ module SteamApiClient
   # - `optional:` true when Steam may leave the key out. The field is then nil.
   # - `default:` the value used when Steam leaves the key out or sends null (implies optional)
   #
-  # Values are converted (Steam often sends numbers as strings), nil passes through (Steam
-  # sends null for values it doesn't have), and anything else raises Model::Error.
+  # Values are converted (Steam often sends numbers as strings), nil passes through for a field
+  # (Steam sends null for values it doesn't have), null entries inside a list are left out (Steam
+  # sends null for e.g. a deleted player), and anything else raises Model::Error.
   module Model
     # The longest inspect output, so a model with long HTML descriptions stays readable
     INSPECT_LIMIT = 1000
@@ -71,10 +72,11 @@ module SteamApiClient
       end
     end
 
+    # Steam sends a null entry for a deleted player, so null items are left out of the list
     def self.cast_list(type, value)
       raise Error, "expected a list, got #{value.class}" unless value.is_a?(Array)
 
-      value.map { |item| cast(type, item) }.freeze
+      value.filter_map { |item| cast(type, item) }.freeze
     end
     private_class_method :cast_list
 

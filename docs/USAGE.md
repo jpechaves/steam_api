@@ -514,7 +514,7 @@ Results are immutable [`Data`](https://docs.ruby-lang.org/en/3.3/Data.html) obje
 - `#to_h` returns a plain Hash, nested parts included. `#to_json` and `#as_json` use the same shape, so `JSON.generate(model)` works.
 - `#inspect` shortens long strings and lists, so a model with full HTML descriptions stays readable in a console or log.
 - `Model.fields` exposes each model's fields for introspection; the [Model fields](#model-fields) section lists the same fields and the docs test checks that they stay in sync.
-- Lists Steam leaves out are `[]`. Data that isn't visible (private profiles, unavailable apps, unmatched vanity URLs) is `nil`.
+- Lists Steam leaves out are `[]`. Data that isn't visible (private profiles, unavailable apps, unmatched vanity URLs) is `nil`. A `null` entry inside a list (Steam sends one for a deleted player) is left out, so a list holds only values of its type.
 
 ## Errors
 

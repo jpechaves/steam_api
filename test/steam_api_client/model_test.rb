@@ -122,6 +122,11 @@ class ModelTest < SteamApiClient::Test
     assert_equal [1, 2], cast([:integer], ["1", 2])
   end
 
+  def test_cast_leaves_null_items_out_of_lists
+    assert_equal [1, 2], cast([:integer], [1, nil, "2"])
+    assert_equal [@item.new(name: "hat", count: nil)], cast([@item], [{name: "hat"}, nil, []])
+  end
+
   def test_cast_lets_nil_through_every_type
     [:integer, :float, :number, :string, :boolean, [:integer], @item].each { |type| assert_nil cast(type, nil) }
   end
