@@ -38,7 +38,7 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | `max_retry_wait` | `30` | The longest wait before a retry, in seconds |
 | `connection { \|faraday\| ... }` | none | Customizes the Faraday connection (middleware, adapter options) |
 
-Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs.
+Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs. `timeout` and `connect_timeout` must be positive numbers of seconds. `Client.configure` rejects other values (including `nil`) with `ArgumentError`; `Client.new` and the client's writers also accept `nil` to fall back to the global value.
 
 ```ruby
 SteamApiClient::Client.configure do |config|
