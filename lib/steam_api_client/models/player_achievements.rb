@@ -6,12 +6,12 @@ module SteamApiClient
   # Built first, then named PlayerAchievements::Achievement below
   achievement = Model.define(
     # The achievement's API name, e.g. "TF_PLAY_GAME_EVERYCLASS"
-    api_name: [:string, from: :apiname],
+    name: [:string, from: :apiname],
     achieved: :boolean,
     # When it was unlocked, in unix time (0 when locked, or unknown)
     unlock_time: [:integer, from: :unlocktime, optional: true],
     # Only sent when a locale is given
-    name: [:string, optional: true],
+    display_name: [:string, from: :name, optional: true],
     description: [:string, optional: true]
   )
 
