@@ -78,6 +78,14 @@ class EndpointTest < SteamApiClient::Test
     refute_predicate Param.integer(default: nil), :required?
   end
 
+  def test_param_compares_by_value_and_is_frozen
+    param = Param.string(default: "US", in: %w[US GB])
+
+    assert_equal Param.string(default: "US", in: %w[US GB]), param
+    refute_equal Param.string(default: "US", in: %w[US FR]), param
+    assert_predicate param, :frozen?
+  end
+
   def test_param_limits_the_size_of_lists_with_max
     ids = Param.integer_list(max: 3)
 
@@ -244,6 +252,14 @@ class RequestorTest < SteamApiClient::Test
 
   def test_keeps_one_requestor_per_endpoint_and_client
     assert_same client.player_level, client.player_level
+  end
+
+  def test_compares_by_value_and_is_frozen
+    requestor = client.player_level
+
+    assert_equal SteamApiClient::Requestor.new(client, requestor.endpoint), requestor
+    assert_predicate requestor, :frozen?
+    refute_respond_to requestor, :client
   end
 
   def test_only_takes_keyword_arguments

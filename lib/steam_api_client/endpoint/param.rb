@@ -4,14 +4,12 @@ module SteamApiClient
   class Endpoint
     # A query param: checks and converts the value given to #retrieve. Each of TYPES has a
     # shortcut, e.g. `Param.integer(default: 20)` for `Param.new(:integer, default: 20)`.
-    class Param
+    class Param < Data.define(:type, :as, :default, :allowed, :max)
       # What #retrieve accepts for the param. Lists take an Array, sent comma-separated, or as
       # one param per item (`name[0]=1&name[1]=2`) when indexed.
       TYPES = %i[integer integer_list indexed_integer_list string string_list boolean].freeze
       NO_DEFAULT = Object.new.freeze
       private_constant :NO_DEFAULT
-
-      attr_reader :type, :as, :default, :allowed, :max
 
       TYPES.each do |type|
         define_singleton_method(type) { |**options| new(type, **options) }
@@ -24,16 +22,17 @@ module SteamApiClient
       # @param [Array, nil] in the only values allowed
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
       # @raise [ArgumentError] on an unknown type, or a max for a param that isn't a list
-      def initialize(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)
+      def self.new(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
         raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !type.end_with?("_list")
 
-        @type = type
-        @as = as
-        @default = Model.frozen_copy(default)
-        @allowed = Model.frozen_copy(binding.local_variable_get(:in))
-        @max = max
-        freeze
+        super(
+          type,
+          as,
+          Model.frozen_copy(default),
+          Model.frozen_copy(binding.local_variable_get(:in)),
+          max
+        )
       end
 
       # @return [Boolean] whether #retrieve needs the keyword
