@@ -7,6 +7,10 @@ module SteamApiClient
     # The Steam Web API and the Storefront API
     APIS = %i[web store].freeze
 
+    # The frozen list returned when Steam leaves out a list result
+    EMPTY_LIST = [].freeze
+    private_constant :EMPTY_LIST
+
     # Reads the value at a path of keys, nil when a key is missing
     class KeyPath
       def initialize(keys)
@@ -79,7 +83,7 @@ module SteamApiClient
     def result(json)
       value = at.call(json)
       value = nil if value == {}
-      return [] if value.nil? && returns.is_a?(Array)
+      return EMPTY_LIST if value.nil? && returns.is_a?(Array)
 
       Model.cast(returns, value)
     end

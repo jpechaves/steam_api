@@ -189,6 +189,12 @@ class EndpointTest < SteamApiClient::Test
     assert_equal [1, 2], list.result({response: {ids: ["1", 2]}})
   end
 
+  def test_result_returns_a_frozen_empty_list_for_lists_steam_leaves_out
+    list = Endpoint.new(:x, "I/M/v1/", returns: [:integer], at: %i[response ids])
+
+    assert_predicate list.result({response: {}}), :frozen?
+  end
+
   def test_result_accepts_a_callable_instead_of_a_path
     first = Endpoint.new(:x, "x/", returns: :string, at: ->(json) { json.values.first })
 

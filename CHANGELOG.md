@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `player_summaries` and `player_bans` raise `ArgumentError` for an empty `steamids:` list before any request (it used to send `?steamids=` to Steam). `app_list` checks that `max_results:` is between 1 and 50,000; values outside that range used to be accepted (`max_results: 0` returned 10,000 apps and values over 50,000 were capped) (#237).
 - `app_details` no longer sends an empty `filters=` param when `filters:` isn't given (#237).
+- Results are now frozen all the way down: strings and lists returned by models and endpoints are frozen too, so `persona_name << "..."` and `tags.clear` raise `FrozenError` as the docs promise. `to_h` still returns a new mutable Hash, but the strings in it are frozen (#156).
 
 ### Fixed
 
