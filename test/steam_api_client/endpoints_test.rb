@@ -49,6 +49,18 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     assert_single result, steam_id: 76561197960435530, vac_banned: true, days_since_last_ban: 10
   end
 
+  # Steam sends null for a deleted account
+  def test_player_bans_leaves_out_a_deleted_player_steam_sends_as_null
+    stub_steam("#{WEB_API}/ISteamUser/GetPlayerBans/v1/?key=test-key&steamids=76561197960435530%2C76561198000000001", {
+      players: [{SteamId: "76561197960435530", CommunityBanned: false, VACBanned: false, NumberOfVACBans: 0,
+                 DaysSinceLastBan: 0, NumberOfGameBans: 0, EconomyBan: "none"}, nil]
+    })
+
+    result = client.player_bans.retrieve(steamids: [76561197960435530, 76561198000000001])
+
+    assert_single result, steam_id: 76561197960435530
+  end
+
   # Steam silently ignores IDs after the 100th (#132)
   %i[player_summaries player_bans].each do |name|
     define_method(:"test_#{name}_takes_100_steamids_and_raises_on_101_without_calling_steam") do

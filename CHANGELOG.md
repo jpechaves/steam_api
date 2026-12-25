@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `pp` and `pretty_inspect` on a model now shorten long strings and lists the same way `#inspect` does, instead of printing full HTML descriptions and long arrays (#236).
+- `null` entries inside lists from Steam are now left out instead of returned as `nil` (Steam sends `null` for a deleted player in `player_bans`), so `player_summaries` and `player_bans` only return player records. A list with only `null` entries is now `[]`.
 
 ## [1.13.0] - 2026-12-22
 
