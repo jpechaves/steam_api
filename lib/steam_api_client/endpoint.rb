@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "path"
+
 module SteamApiClient
   # One Steam endpoint, declared in SteamApiClient::Endpoints. Turns the keyword
   # arguments given to its requestor's #retrieve into the request's query params.
@@ -18,13 +20,15 @@ module SteamApiClient
       # @return [Object, nil] the value, as Steam sends it
       # @raise [Model::Error] when the path goes through something that isn't an object
       def call(json)
-        @keys.reduce(json) do |object, key|
-          raise Model::Error, "expected an object at #{key.inspect}, got #{object.class}" unless object.nil? || object.is_a?(Hash)
+        Path.dig(json, @keys) do |object, key|
+          next nil if object.nil? || object.is_a?(Hash)
 
-          object&.[](key)
+          raise Model::Error, "expected an object at #{key.inspect}, got #{object.class}"
         end
       end
     end
+
+    private_constant :KeyPath
 
     attr_reader :name, :path, :api, :params, :returns, :at
 

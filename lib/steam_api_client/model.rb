@@ -172,5 +172,7 @@ module SteamApiClient
         end
       end
     end
+
+    private_constant :ClassMethods, :InstanceMethods
   end
 end
