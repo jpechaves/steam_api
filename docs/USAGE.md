@@ -139,7 +139,7 @@ A 🔑 means the endpoint needs an API key.
 
 #### `player_summaries`
 
-🔑 Profiles of up to 100 players. Steam leaves out IDs it doesn't know. More than 100 IDs raise `ArgumentError` (Steam would silently ignore the rest); split longer lists into batches:
+🔑 Profiles of 1 to 100 players. Steam leaves out IDs it doesn't know. An empty list or more than 100 IDs raise `ArgumentError` (Steam would silently ignore any past 100); split longer lists into batches:
 
 ```ruby
 players = ids.each_slice(100).flat_map { |batch| client.player_summaries.retrieve(steamids: batch) }
@@ -256,7 +256,7 @@ Stat values are Integers or Floats, as the game defines them. A private profile,
 
 #### `player_bans`
 
-🔑 The ban status of up to 100 players. Steam leaves out IDs it doesn't know. More than 100 IDs raise `ArgumentError` (Steam would silently ignore the rest); batch them as for `player_summaries`.
+🔑 The ban status of 1 to 100 players. Steam leaves out IDs it doesn't know. An empty list or more than 100 IDs raise `ArgumentError` (Steam would silently ignore any past 100); batch them as for `player_summaries`.
 
 ```ruby
 client.player_bans.retrieve(steamids: [76561197960435530, 76561198000000001])
@@ -316,7 +316,7 @@ client.player_followed_games.retrieve(steamid: 76561198000000001) # => [400, 440
 
 The store page of an app, from Steam's unofficial [Storefront API](https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI), or `nil` when the app is unavailable (unknown, removed, or not sold in that country). No key needed.
 
-- `filters:` limits the fields, e.g. `["basic", "price_overview", "platforms"]`. Every field when empty (default). Fields left out are `nil`, and when the filters leave nothing (`price_overview` of a free app, or an unknown filter) every field but `app_id` is `nil`.
+- `filters:` limits the fields, e.g. `["basic", "price_overview", "platforms"]`. Every field when left out (the default), and the param is then not sent. Fields left out are `nil`, and when the filters leave nothing (`price_overview` of a free app, or an unknown filter) every field but `app_id` is `nil`.
 - `country_code:` (default `"US"`) sets the currency and the availability. `locale:` (default `"en"`) the language of the texts, e.g. `"portuguese"`.
 
 ```ruby
@@ -414,7 +414,7 @@ lists.top_sellers.items.map(&:name)
 🔑 One page of the apps in the store, in app ID order. It's the way to find an app's ID by name across the whole catalog (`store_search` returns at most 10 results). `nil` when there's nothing: past the last page, or no app changed since `if_modified_since`.
 
 - `include_games:` (default `true`), `include_dlc:`, `include_software:`, `include_videos:`, `include_hardware:` (default `false`) pick the types.
-- `max_results:` is the page size, 10,000 by default, up to 50,000.
+- `max_results:` is the page size, 10,000 by default, from 1 to 50,000 (other values raise `ArgumentError`).
 - `last_appid:` starts after that app: pass the previous page's `last_app_id` to get the next page.
 - `if_modified_since:` (unix time) only returns apps changed since then.
 - `have_description_language:` (e.g. `"portuguese"`) only returns apps with a description in that language.

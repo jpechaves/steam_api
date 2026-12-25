@@ -118,7 +118,7 @@ class EndpointTest < SteamApiClient::Test
   def test_indexed_lists_reject_an_empty_list
     param = Param.indexed_integer_list(default: nil)
 
-    assert_argument_error("ids must have at least 1 item") { param.convert(:ids, []) }
+    assert_argument_error("ids must have at least 1 item, got 0") { param.convert(:ids, []) }
   end
 
   def test_indexed_lists_check_their_items_and_size
@@ -129,8 +129,34 @@ class EndpointTest < SteamApiClient::Test
     assert_argument_error("ids must have at most 2 items, got 3") { param.convert(:ids, [1, 2, 3]) }
   end
 
-  def test_param_only_takes_max_for_lists
+  def test_param_only_takes_min_and_max_for_lists
     assert_argument_error("max is only for lists, not :integer") { Param.integer(max: 1) }
+    assert_argument_error("min is only for lists, not :integer") { Param.integer(min: 1) }
+  end
+
+  def test_param_rejects_bounds_that_are_not_positive_integers
+    [0, -1, 1.5, "1"].each do |bad|
+      assert_argument_error("min must be a positive Integer, got #{bad.inspect}") { Param.integer_list(min: bad) }
+      assert_argument_error("max must be a positive Integer, got #{bad.inspect}") { Param.integer_list(max: bad) }
+    end
+  end
+
+  def test_param_rejects_min_greater_than_max
+    assert_argument_error("min must not be greater than max, got min 5 and max 2") { Param.integer_list(min: 5, max: 2) }
+  end
+
+  def test_param_requires_at_least_min_items
+    ids = Param.integer_list(min: 2)
+
+    assert_equal "1,2", ids.convert(:steamids, [1, 2])
+    assert_argument_error("steamids must have at least 2 items, got 1") { ids.convert(:steamids, [1]) }
+  end
+
+  def test_query_checks_allowed_ranges
+    endpoint = Endpoint.new(:x, "I/M/v1/", returns: :integer, params: {n: Param.integer(in: 1..10)})
+
+    assert_equal({n: 10}, endpoint.query(n: 10))
+    assert_argument_error("n must be between 1 and 10, got 11") { endpoint.query(n: 11) }
   end
 
   def test_key_is_needed_unless_told_otherwise
@@ -222,7 +248,7 @@ class EndpointsTest < SteamApiClient::Test
       end
     end
     assert_raises(FrozenError) { ALL[:player_friends].params[:relationship].allowed << "enemy" }
-    assert_raises(FrozenError) { ALL[:app_details].params[:filters].default << "basic" }
+    assert_nil ALL[:app_details].params[:filters].default
   end
 
   def test_only_uses_the_api_key_where_steam_needs_it
