@@ -39,6 +39,9 @@ class AppDetailsFixtureTest < SteamApiClient::Test
     assert_attributes package, package_id: 197845, is_free_license: true
     assert_equal 520, @app.achievements.total
     assert_all_kind_of SteamApiClient::AppDetails::HighlightedAchievement, @app.achievements.highlighted
+    achievement = @app.achievements.highlighted.first
+    assert_attributes achievement, name: "Head of the Class", hidden: false, archived: false
+    assert achievement.path.start_with?("https://")
   end
 
   # Elden Ring, with the "basic" filter

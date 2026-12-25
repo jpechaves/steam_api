@@ -38,7 +38,12 @@ module SteamApiClient
       hls_h264: [:string, optional: true],
       highlight: :boolean
     ),
-    HighlightedAchievement: Model.define(name: :string, path: :string),
+    HighlightedAchievement: Model.define(
+      name: :string,
+      path: :string,
+      hidden: [:boolean, optional: true],
+      archived: [:boolean, optional: true]
+    ),
     ReleaseDate: ReleaseDate,
     SupportInfo: Model.define(url: :string, email: :string),
     ContentDescriptors: Model.define(ids: [[:integer], default: []], notes: [:string, optional: true])

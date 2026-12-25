@@ -77,7 +77,7 @@ class AuthenticatedEndpointsFixtureTest < SteamApiClient::Test
 
   def test_get_player_achievements_parses_unlocked_and_locked_achievements
     stats = parse_steam_fixture("player_achievements", :player_achievements)
-    achieved = stats.achievements.map { |a| [a.api_name, a.achieved] }
+    achieved = stats.achievements.map { |a| [a.name, a.achieved] }
 
     assert_attributes stats, steam_id: 76561198000000001, game_name: "Team Fortress 2"
     assert_all_kind_of SteamApiClient::PlayerAchievements::Achievement, stats.achievements
