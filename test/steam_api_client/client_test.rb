@@ -132,4 +132,44 @@ class ClientTest < SteamApiClient::Test
   def test_storefront_endpoint
     assert_equal "https://store.steampowered.com/api/", Client.new.storefront_endpoint
   end
+
+  def test_subclass_overriding_base_endpoint_builds_web_api_requests_against_it
+    subclass = Class.new(Client) do
+      def base_endpoint = "https://mine.example/"
+    end
+    client = subclass.new(api_token: "test_api_key")
+
+    stub_request(:get, "https://mine.example/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123")
+      .to_return(status: 200, body: "{}")
+
+    client.player_summaries.retrieve(steamids: [123])
+
+    assert_requested :get, "https://mine.example/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123"
+  end
+
+  def test_subclass_overriding_storefront_endpoint_builds_store_requests_against_it
+    subclass = Class.new(Client) do
+      def storefront_endpoint = "https://mine.example/"
+    end
+    client = subclass.new
+
+    stub_request(:get, "https://mine.example/appdetails/?appids=123&cc=US&l=en")
+      .to_return(status: 200, body: '{"123":{"success":true,"data":{"type":"game","name":"Dota 2"}}}')
+
+    client.app_details.retrieve(appid: 123)
+
+    assert_requested :get, "https://mine.example/appdetails/?appids=123&cc=US&l=en"
+  end
+
+  def test_inspect_redacts_userinfo_from_base_and_store_urls
+    client = Client.new(base_url: "https://user:SECRET@proxy.example/", store_url: "https://user:SECRET@store-proxy.example/api/")
+
+    inspect = client.inspect
+
+    refute_includes inspect, "user"
+    refute_includes inspect, "SECRET"
+    assert_includes inspect, "proxy.example"
+    assert_includes inspect, "store-proxy.example"
+    assert_includes inspect, "api_token=nil"
+  end
 end

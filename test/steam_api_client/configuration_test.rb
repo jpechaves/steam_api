@@ -38,6 +38,23 @@ class ConfigurationTest < SteamApiClient::Test
     assert_equal({api_token: "[REDACTED]", base_url: "https://api.steampowered.com", store_url: "https://store.steampowered.com/api/", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
 
+  def test_to_h_redacts_userinfo_from_base_and_store_urls
+    @config.base_url = "https://user:SECRET@proxy.example/"
+    @config.store_url = "https://user:SECRET@store-proxy.example/api/"
+
+    hash = @config.to_h
+
+    refute_includes hash[:base_url], "user"
+    refute_includes hash[:base_url], "SECRET"
+    assert_includes hash[:base_url], "proxy.example"
+    refute_includes hash[:store_url], "user"
+    refute_includes hash[:store_url], "SECRET"
+    assert_includes hash[:store_url], "store-proxy.example"
+    # The other settings behave as before
+    assert_equal({api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30},
+      hash.slice(:api_token, :timeout, :connect_timeout, :adapter, :retries, :max_retry_wait))
+  end
+
   def test_shows_an_empty_token_as_none_in_to_h_and_inspect
     ["", nil].each do |token|
       @config.api_token = token
