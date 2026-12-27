@@ -65,7 +65,7 @@ module SteamApiClient
     # @return [Hash{Symbol => Object}] the settings, with the token redacted. The connection block is left out.
     def to_h
       {
-        api_token: token? ? "[REDACTED]" : nil, base_url: base_url, store_url: store_url, timeout: timeout,
+        api_token: token? ? "[REDACTED]" : nil, base_url: self.class.redact_url(base_url), store_url: self.class.redact_url(store_url), timeout: timeout,
         connect_timeout: connect_timeout, adapter: adapter, retries: retries, max_retry_wait: max_retry_wait
       }
     end
@@ -81,10 +81,21 @@ module SteamApiClient
     # @return [String]
     def self.inspect_settings(object)
       token = object.api_token.to_s.empty? ? "nil" : "[REDACTED]"
-      settings = "base_url=#{object.base_url.inspect} store_url=#{object.store_url.inspect} " \
+      base_url = redact_url(object.base_url)
+      store_url = redact_url(object.store_url)
+      settings = "base_url=#{base_url.inspect} store_url=#{store_url.inspect} " \
         "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
         "retries=#{object.retries} max_retry_wait=#{object.max_retry_wait}"
       "#<#{object.class.name} api_token=#{token} #{settings}>"
+    end
+
+    # Redacts any userinfo (user:password) from a URL, keeping the host
+    # @param [String, nil] url
+    # @return [String, nil]
+    def self.redact_url(url)
+      return url unless url.is_a?(String)
+
+      url.sub(%r{://[^/@]*@}, "://")
     end
   end
 end

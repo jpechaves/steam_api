@@ -26,7 +26,7 @@ class RequestTest < SteamApiClient::Test
 
     assert_equal "https://steam-proxy.example/api/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123",
       build(client: client).send(:url)
-    assert_equal "https://store-proxy.example/api/appdetails/?appids=123&filters=&cc=US&l=en",
+    assert_equal "https://store-proxy.example/api/appdetails/?appids=123&cc=US&l=en",
       build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123}, client: client).send(:url)
   end
 
