@@ -329,12 +329,19 @@ class SteamApiEndpointsTest < SteamApiClient::Test
 
   def test_featured_categories_calls_the_storefront_featuredcategories_endpoint_without_the_api_key
     stub_steam("#{STORE_API}/featuredcategories/?cc=US&l=en",
-      {specials: {id: "cat_specials", name: "Specials", items: [{id: 440}]}, status: 1})
+      {
+        specials: {id: "cat_specials", name: "Specials", items: [{id: 440}]},
+        "4": {id: "cat_dailydeal", name: "Daily Deal", items: [{id: 1167950}]},
+        status: 1
+      })
 
     result = client.featured_categories.retrieve
 
     assert_nil result.top_sellers
+    assert_nil result.spotlights
     assert_single result.specials.items, id: 440
+    assert_attributes result.daily_deal, id: "cat_dailydeal"
+    assert_single result.daily_deal.items, id: 1167950
   end
 
   def test_retrieve_raw_returns_steams_json_untouched

@@ -398,16 +398,17 @@ featured.featured_win.first
 
 #### `featured_categories`
 
-The store front page's lists: specials, upcoming apps, top sellers and new releases. Storefront API, no key needed. Takes `country_code:` and `locale:`.
+The store front page's lists: specials, upcoming apps, top sellers, new releases, spotlights and the daily deal. Storefront API, no key needed. Takes `country_code:` and `locale:`.
 
 ```ruby
 lists = client.featured_categories.retrieve
 lists.specials
 # => #<data SteamApiClient::FeaturedCategories::Category id="cat_specials", name="Specials", items=[#<data SteamApiClient::FeaturedItem ...>, ...]>
 lists.top_sellers.items.map(&:name)
+lists.spotlights.items.map(&:name)
 ```
 
-`SteamApiClient::FeaturedCategories` fields: `specials`, `coming_soon`, `top_sellers`, `new_releases` and `daily_deal`, each a `FeaturedCategories::Category` (`id`, `name` in the requested language, `items`: `FeaturedItem`), and `spotlights`, a `FeaturedCategories::SpotlightCategory` (`id`, `name`, `items`: `Spotlight` with `name`, `header_image`, `body`, `url`). Each is `nil` when Steam leaves the list out. Genres and trailers vary in shape: use `retrieve_raw` for those.
+`SteamApiClient::FeaturedCategories` fields: `specials`, `coming_soon`, `top_sellers`, `new_releases` and `daily_deal`, each a `FeaturedCategories::Category` (`id`, `name` in the requested language, `items`: `FeaturedItem`), and `spotlights`, a `FeaturedCategories::SpotlightCategory` (`id`, `name`, `items`: `Spotlight` with `name`, `header_image`, `body`, `url`, one for every spotlight Steam sends). Each is `nil` when Steam leaves the list out. Steam keys the spotlights and the daily deal by their list position (`"0"`, `"6"`, ...), which varies between responses, so the gem finds them by their `id` (`cat_spotlight` and `cat_dailydeal`) instead. Genres and trailers vary in shape: use `retrieve_raw` for those.
 
 #### `app_list`
 
