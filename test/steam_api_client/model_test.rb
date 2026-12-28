@@ -152,6 +152,15 @@ class ModelTest < SteamApiClient::Test
     refute_equal Model.define(level: :string).fields[:level], Model.define(level: :integer).fields[:level]
   end
 
+  def test_field_with_runs_the_same_checks_and_frozen_copies_as_new
+    field = Model.define(level: :string).fields[:level]
+
+    assert field.with(default: "x").optional
+    path = %i[a]
+    assert_predicate field.with(path: path).path, :frozen?
+    assert_equal "x", field.with(path: %i[a], default: "x").read({})
+  end
+
   def test_fields_and_their_paths_and_types_are_frozen_copies
     path, type = %i[stats level], [:string]
     field = SteamApiClient::Model.define(level: [type, from: path]).fields[:level]
@@ -214,6 +223,25 @@ class ModelTest < SteamApiClient::Test
     assert_equal @item.fields, named.fields
     assert_kind_of named, built
     assert_equal "hat x2", built.label
+  end
+
+  def test_returned_strings_and_lists_are_frozen_recursively
+    built = @player.from_json({steamid: 1, personaname: +"Robin", tags: [+"a"], items: [{name: +"hat"}]})
+    numeric_string = cast(:string, 1)
+
+    assert_predicate built.persona_name, :frozen?
+    assert_predicate built.tags, :frozen?
+    assert_predicate built.tags.first, :frozen?
+    assert_predicate built.items, :frozen?
+    assert_predicate built.items.first.name, :frozen?
+    assert_predicate numeric_string, :frozen?
+    assert_raises(FrozenError) { built.persona_name << " x" }
+    assert_raises(FrozenError) { built.tags << "b" }
+
+    hash = built.to_h
+    assert_equal({steam_id: 1, persona_name: "Robin", level: nil, tags: ["a"], items: [{name: "hat", count: nil}], best: nil}, hash)
+    refute_predicate hash, :frozen?
+    hash[:tags] << "b"
   end
 
   def test_builds_frozen_values_with_value_equality_and_pattern_matching

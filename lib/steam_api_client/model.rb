@@ -74,7 +74,7 @@ module SteamApiClient
     def self.cast_list(type, value)
       raise Error, "expected a list, got #{value.class}" unless value.is_a?(Array)
 
-      value.map { |item| cast(type, item) }
+      value.map { |item| cast(type, item) }.freeze
     end
     private_class_method :cast_list
 
@@ -94,6 +94,14 @@ module SteamApiClient
       when Array then value.map { |item| to_plain(item) }
       else value
       end
+    end
+
+    # Whether a value is a String of decimal digits, as Scalars reads integers
+    # @api private
+    # @param [Object] value
+    # @return [Boolean]
+    def self.integer_string?(value)
+      value.is_a?(String) && value.match?(Scalars::INTEGER)
     end
 
     # A frozen copy of a declaration's list or string, so changing the original, or what
@@ -172,5 +180,7 @@ module SteamApiClient
         end
       end
     end
+
+    private_constant :ClassMethods, :InstanceMethods
   end
 end

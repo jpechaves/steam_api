@@ -4,7 +4,7 @@ module SteamApiClient
   class Endpoint
     # A query param: checks and converts the value given to #retrieve. Each of TYPES has a
     # shortcut, e.g. `Param.integer(default: 20)` for `Param.new(:integer, default: 20)`.
-    class Param < Data.define(:type, :as, :default, :allowed, :max)
+    class Param < Data.define(:type, :as, :default, :allowed, :min, :max)
       # What #retrieve accepts for the param. Lists take an Array, sent comma-separated, or as
       # one param per item (`name[0]=1&name[1]=2`) when indexed.
       TYPES = %i[integer integer_list indexed_integer_list string string_list boolean].freeze
@@ -19,19 +19,36 @@ module SteamApiClient
       # @param [Symbol, nil] as the name Steam uses for the param, when it differs
       # @param [Object] default the value used when the keyword isn't given. Without one, the keyword is required.
       #   With nil, the param is only sent when it's given.
-      # @param [Array, nil] in the only values allowed
+      # @param [Array, Range, nil] allowed the only values allowed (a Range checks the bounds)
+      # @param [Integer, nil] min the fewest items a list may have
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
-      # @raise [ArgumentError] on an unknown type, or a max for a param that isn't a list
-      def self.new(type, as: nil, default: NO_DEFAULT, in: nil, max: nil)
+      # @raise [ArgumentError] on an unknown type, a bound for a param that isn't a list, or a bound that isn't a positive Integer
+      def self.new(type, as: nil, default: NO_DEFAULT, allowed: nil, min: nil, max: nil)
+        super(type: type, as: as, default: default, allowed: allowed, min: min, max: max)
+      end
+
+      # Data#with calls #initialize directly with the members as keywords, so the checks and
+      # frozen copies live here to cover both .new and .with.
+      def initialize(type:, as: nil, default: NO_DEFAULT, allowed: nil, min: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
-        raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !type.end_with?("_list")
+
+        list = type.end_with?("_list")
+        raise ArgumentError, "min is only for lists, not #{type.inspect}" if min && !list
+        raise ArgumentError, "max is only for lists, not #{type.inspect}" if max && !list
+        check_bound(:min, min)
+        check_bound(:max, max)
+        if min && max && min > max
+          raise ArgumentError, "min must not be greater than max, got min #{min} and max #{max}"
+        end
 
         super(
-          type,
-          as,
-          Model.frozen_copy(default),
-          Model.frozen_copy(binding.local_variable_get(:in)),
-          max
+          type: type,
+          as: as,
+          default: Model.frozen_copy(default),
+          allowed: Model.frozen_copy(allowed),
+          # An indexed list without items would send no filter at all
+          min: min || ((type == :indexed_integer_list) ? 1 : nil),
+          max: max
         )
       end
 
@@ -59,12 +76,28 @@ module SteamApiClient
       # @raise [ArgumentError] if the value has the wrong type or isn't allowed
       def convert(name, value)
         converted = send(:"convert_#{type}", name, value)
-        return converted if allowed.nil? || allowed.include?(converted)
-
-        raise ArgumentError, "#{name} must be one of #{allowed.map(&:inspect).join(", ")}, got #{value.inspect}"
+        check_allowed(name, converted, value)
       end
 
       private
+
+      def check_bound(name, bound)
+        return if bound.nil? || (bound.is_a?(::Integer) && bound.positive?)
+
+        raise ArgumentError, "#{name} must be a positive Integer, got #{bound.inspect}"
+      end
+
+      def check_allowed(name, converted, value)
+        return converted if allowed.nil?
+        if allowed.is_a?(::Range)
+          return converted if allowed.cover?(converted)
+
+          raise ArgumentError, "#{name} must be between #{allowed.begin} and #{allowed.end}, got #{value.inspect}"
+        end
+        return converted if allowed.include?(converted)
+
+        raise ArgumentError, "#{name} must be one of #{allowed.map(&:inspect).join(", ")}, got #{value.inspect}"
+      end
 
       def convert_integer(name, value)
         return value if value.is_a?(::Integer)
@@ -85,12 +118,8 @@ module SteamApiClient
         invalid(name, "true or false", value)
       end
 
-      # Without items nothing would be sent, which Steam reads as no filter at all
       def convert_indexed_integer_list(name, value)
-        items = list(name, value) { |item| convert_integer(name, item) }
-        raise ArgumentError, "#{name} must have at least 1 item" if items.empty?
-
-        items
+        list(name, value) { |item| convert_integer(name, item) }
       end
 
       # The other lists are sent comma-separated, and Steam has no way to escape a comma
@@ -108,6 +137,9 @@ module SteamApiClient
 
       def list(name, value, &)
         invalid(name, "an Array", value) unless value.is_a?(::Array)
+        if min && value.size < min
+          raise ArgumentError, "#{name} must have at least #{min} item#{"s" if min > 1}, got #{value.size}"
+        end
         raise ArgumentError, "#{name} must have at most #{max} items, got #{value.size}" if max && value.size > max
 
         value.map(&)

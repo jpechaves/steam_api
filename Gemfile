@@ -47,5 +47,6 @@ end
 group :test do
   # A code coverage analysis tool for Ruby.
   # See: [https://rubygems.org/gems/simplecov]
-  gem "simplecov", "~> 1.3", require: false
+  # 1.4 needs Ruby 3.4
+  gem "simplecov", "~> 1.3.3", require: false
 end

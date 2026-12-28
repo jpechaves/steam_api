@@ -9,14 +9,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Every error the gem defines inherits `SteamApiClient::Errors::Error`, so one `rescue` catches them all. Invalid arguments still raise `ArgumentError`. `ApiError` and its subclasses have public `status_code` and `response` readers, and can be raised with just a message, e.g. `raise SteamApiClient::Errors::HttpNotFound, "no such app"` in your specs (#155).
+- List params take a `min:` bound and reject non-positive or non-Integer `min:`/`max:` declarations, or a `min:` greater than `max:`, at load time (#237).
 
 ### Changed
 
-- `Model::Field`, `Endpoint::Param` and `Requestor` are `Data` value objects, so they compare by value and are always frozen. `Field#path` and `Field#optional` are now public readers (#161).
+- `Model::Field` and `Endpoint::Param` are `Data` value objects, so they compare by value and are always frozen. `Field#path` and `Field#optional` are now public readers (#161).
+- `player_summaries` and `player_bans` raise `ArgumentError` for an empty `steamids:` list before any request (it used to send `?steamids=` to Steam). `app_list` checks that `max_results:` is between 1 and 50,000; values outside that range used to be accepted (`max_results: 0` returned 10,000 apps and values over 50,000 were capped) (#237).
+- `app_details` no longer sends an empty `filters=` param when `filters:` isn't given (#237).
+- Results are now frozen all the way down: strings and lists returned by models and endpoints are frozen too, so `persona_name << "..."` and `tags.clear` raise `FrozenError` as the docs promise. `to_h` still returns a new mutable Hash, but the strings in it are frozen (#156).
+- `timeout` and `connect_timeout` must now be positive numbers of seconds. `Client.configure` rejects `"10"`, `0`, `-1` and `nil` with `ArgumentError`; `Client.new` and the client's `timeout=`/`connect_timeout=` writers reject those values too, with `nil` falling back to the global value. Invalid timeouts used to be accepted and fail with a raw `TypeError` or `ArgumentError` from Net::HTTP on the first request; a global `nil` used to mean Net::HTTP's 60s read timeout (#153).
+- Internal cleanup: `Endpoint::KeyPath` and `Model::Field` share one path helper, `Endpoint::Param` takes `allowed:` instead of `in:`, and internal endpoint/model constants are private (#163).
 
 ### Fixed
 
 - `pp` and `pretty_inspect` on a model now shorten long strings and lists the same way `#inspect` does, instead of printing full HTML descriptions and long arrays (#236).
+- The gem now requires `uri` itself instead of relying on Faraday to load it, so building a request URL does not depend on Faraday's requires. A new test loads `steam_api_client` without Bundler or the test helper, with `faraday` stubbed so it cannot load `uri`, and builds a request URL (#177).
 
 ## [1.13.0] - 2026-12-22
 

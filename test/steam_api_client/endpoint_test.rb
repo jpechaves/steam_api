@@ -12,7 +12,7 @@ class EndpointTest < SteamApiClient::Test
         steamid: Param.integer,
         appids: Param.integer_list,
         flag: Param.boolean(default: false),
-        relationship: Param.string(default: "all", in: %w[all friend]),
+        relationship: Param.string(default: "all", allowed: %w[all friend]),
         country_code: Param.string(as: :cc, default: "US"),
         tags: Param.string_list(default: [])
       }
@@ -79,11 +79,18 @@ class EndpointTest < SteamApiClient::Test
   end
 
   def test_param_compares_by_value_and_is_frozen
-    param = Param.string(default: "US", in: %w[US GB])
+    param = Param.string(default: "US", allowed: %w[US GB])
 
-    assert_equal Param.string(default: "US", in: %w[US GB]), param
-    refute_equal Param.string(default: "US", in: %w[US FR]), param
+    assert_equal Param.string(default: "US", allowed: %w[US GB]), param
+    refute_equal Param.string(default: "US", allowed: %w[US FR]), param
     assert_predicate param, :frozen?
+  end
+
+  def test_param_with_runs_the_same_checks_and_frozen_copies_as_new
+    assert_raises(ArgumentError) { Param.integer(max: 5).with(min: 10) }
+    allowed = %w[US GB]
+    assert_equal Param.string(allowed: allowed), Param.string.with(allowed: allowed)
+    assert_predicate Param.string.with(allowed: allowed).allowed, :frozen?
   end
 
   def test_param_limits_the_size_of_lists_with_max
@@ -101,10 +108,19 @@ class EndpointTest < SteamApiClient::Test
     assert_argument_error(/tags items must not contain commas/) { @endpoint.query(steamid: 1, appids: [1], tags: [:"a,b"]) }
   end
 
+  def test_param_is_public_but_key_path_and_model_internals_are_private
+    assert SteamApiClient::Endpoint.const_defined?(:Param)
+    assert_raises(NameError) { SteamApiClient::Endpoint::KeyPath }
+    assert_raises(NameError) { SteamApiClient::Model::Field }
+    assert_raises(NameError) { SteamApiClient::Model::Scalars }
+    assert_raises(NameError) { SteamApiClient::Model::ClassMethods }
+    assert_raises(NameError) { SteamApiClient::Model::InstanceMethods }
+  end
+
   def test_param_keeps_frozen_copies_of_its_allowed_values_and_default
     allowed = [+"all", +"friend"]
     default = [+"basic"]
-    param = Param.string_list(default: default, in: allowed)
+    param = Param.string_list(default: default, allowed: allowed)
     allowed << "enemy"
     default.first << ",platforms"
 
@@ -126,7 +142,7 @@ class EndpointTest < SteamApiClient::Test
   def test_indexed_lists_reject_an_empty_list
     param = Param.indexed_integer_list(default: nil)
 
-    assert_argument_error("ids must have at least 1 item") { param.convert(:ids, []) }
+    assert_argument_error("ids must have at least 1 item, got 0") { param.convert(:ids, []) }
   end
 
   def test_indexed_lists_check_their_items_and_size
@@ -137,8 +153,34 @@ class EndpointTest < SteamApiClient::Test
     assert_argument_error("ids must have at most 2 items, got 3") { param.convert(:ids, [1, 2, 3]) }
   end
 
-  def test_param_only_takes_max_for_lists
+  def test_param_only_takes_min_and_max_for_lists
     assert_argument_error("max is only for lists, not :integer") { Param.integer(max: 1) }
+    assert_argument_error("min is only for lists, not :integer") { Param.integer(min: 1) }
+  end
+
+  def test_param_rejects_bounds_that_are_not_positive_integers
+    [0, -1, 1.5, "1"].each do |bad|
+      assert_argument_error("min must be a positive Integer, got #{bad.inspect}") { Param.integer_list(min: bad) }
+      assert_argument_error("max must be a positive Integer, got #{bad.inspect}") { Param.integer_list(max: bad) }
+    end
+  end
+
+  def test_param_rejects_min_greater_than_max
+    assert_argument_error("min must not be greater than max, got min 5 and max 2") { Param.integer_list(min: 5, max: 2) }
+  end
+
+  def test_param_requires_at_least_min_items
+    ids = Param.integer_list(min: 2)
+
+    assert_equal "1,2", ids.convert(:steamids, [1, 2])
+    assert_argument_error("steamids must have at least 2 items, got 1") { ids.convert(:steamids, [1]) }
+  end
+
+  def test_query_checks_allowed_ranges
+    endpoint = Endpoint.new(:x, "I/M/v1/", returns: :integer, params: {n: Param.integer(allowed: 1..10)})
+
+    assert_equal({n: 10}, endpoint.query(n: 10))
+    assert_argument_error("n must be between 1 and 10, got 11") { endpoint.query(n: 11) }
   end
 
   def test_key_is_needed_unless_told_otherwise
@@ -169,6 +211,12 @@ class EndpointTest < SteamApiClient::Test
 
     assert_equal [], list.result({response: {}})
     assert_equal [1, 2], list.result({response: {ids: ["1", 2]}})
+  end
+
+  def test_result_returns_a_frozen_empty_list_for_lists_steam_leaves_out
+    list = Endpoint.new(:x, "I/M/v1/", returns: [:integer], at: %i[response ids])
+
+    assert_predicate list.result({response: {}}), :frozen?
   end
 
   def test_result_accepts_a_callable_instead_of_a_path
@@ -224,7 +272,7 @@ class EndpointsTest < SteamApiClient::Test
       end
     end
     assert_raises(FrozenError) { ALL[:player_friends].params[:relationship].allowed << "enemy" }
-    assert_raises(FrozenError) { ALL[:app_details].params[:filters].default << "basic" }
+    assert_nil ALL[:app_details].params[:filters].default
   end
 
   def test_only_uses_the_api_key_where_steam_needs_it
@@ -254,19 +302,19 @@ class RequestorTest < SteamApiClient::Test
     assert_same client.player_level, client.player_level
   end
 
-  def test_compares_by_value_and_is_frozen
-    requestor = client.player_level
-
-    assert_equal SteamApiClient::Requestor.new(client, requestor.endpoint), requestor
-    assert_predicate requestor, :frozen?
-    refute_respond_to requestor, :client
-  end
-
   def test_only_takes_keyword_arguments
     assert_raises(ArgumentError) { client.player_level.retrieve(1) }
   end
 
   def test_shows_its_endpoint_in_inspect_not_the_client
     assert_equal "#<SteamApiClient::Requestor player_level IPlayerService/GetSteamLevel/v0001/>", client.player_level.inspect
+    assert_equal client.player_level.inspect, client.player_level.pretty_inspect.chomp
+  end
+
+  def test_can_be_stubbed_with_a_singleton_method
+    requestor = client.player_level
+    requestor.define_singleton_method(:retrieve) { |**| 42 }
+
+    assert_equal 42, requestor.retrieve
   end
 end
