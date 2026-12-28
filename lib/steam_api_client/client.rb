@@ -97,8 +97,8 @@ module SteamApiClient
     def initialize(api_token: nil, base_url: nil, store_url: nil, timeout: nil, connect_timeout: nil, adapter: nil,
       retries: nil, max_retry_wait: nil, &connection_block)
       @api_token = api_token
-      @base_url = base_url.nil? ? nil : Configuration.checked_url(:base_url, base_url)
-      @store_url = store_url.nil? ? nil : Configuration.checked_url(:store_url, store_url)
+      self.base_url = base_url
+      self.store_url = store_url
       @timeout = timeout
       @connect_timeout = connect_timeout
       @adapter = adapter

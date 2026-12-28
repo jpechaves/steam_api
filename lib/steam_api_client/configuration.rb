@@ -111,12 +111,7 @@ module SteamApiClient
     # @return [String] the URL, when it is valid and has no credentials
     # @raise [ArgumentError] if it isn't a URL or has a user or password, without showing the URL
     def self.checked_url(name, url)
-      parsed = begin
-        URI.parse(url)
-      rescue URI::InvalidURIError, TypeError
-        nil
-      end
-      raise ArgumentError, "#{name} must be a valid URL without credentials" unless parsed && !parsed.userinfo
+      raise ArgumentError, "#{name} must be a URL without credentials" unless url.is_a?(::String) && !url.match?(/[\s@]/)
 
       url
     end
@@ -126,9 +121,8 @@ module SteamApiClient
     # @return [String]
     def self.inspect_settings(object)
       token = object.api_token.to_s.empty? ? "nil" : "[REDACTED]"
-      settings = "base_url=#{object.base_url.inspect} store_url=#{object.store_url.inspect} " \
-        "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
-        "retries=#{object.retries} max_retry_wait=#{object.max_retry_wait}"
+      names = %i[base_url store_url timeout connect_timeout adapter retries max_retry_wait]
+      settings = names.map { |name| "#{name}=#{object.public_send(name).inspect}" }.join(" ")
       "#<#{object.class.name} api_token=#{token} #{settings}>"
     end
   end
