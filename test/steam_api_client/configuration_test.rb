@@ -20,6 +20,16 @@ class ConfigurationTest < SteamApiClient::Test
     assert_attributes @config, api_token: "token", timeout: 30, connect_timeout: 2, adapter: :test, retries: 3, max_retry_wait: 10
   end
 
+  def test_rejects_timeouts_that_are_not_positive_numbers_of_seconds
+    [0, -1, "10", nil, Float::INFINITY].each do |bad|
+      error = assert_raises(ArgumentError) { @config.timeout = bad }
+      assert_equal "timeout must be a positive number of seconds, got #{bad.inspect}", error.message
+
+      error = assert_raises(ArgumentError) { @config.connect_timeout = bad }
+      assert_equal "connect_timeout must be a positive number of seconds, got #{bad.inspect}", error.message
+    end
+  end
+
   def test_returns_the_settings_as_a_hash
     assert_equal({api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
