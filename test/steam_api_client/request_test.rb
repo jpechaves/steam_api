@@ -1,7 +1,23 @@
 require "test_helper"
+require "open3"
+require "rbconfig"
+require "tmpdir"
 
 class RequestTest < SteamApiClient::Test
   URL = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123"
+  ROOT_LIB = File.expand_path("../../lib", __dir__)
+
+  # Requires the gem with no Bundler, test helper or Faraday, so URI must come from its own require
+  STANDALONE_SCRIPT = <<~RUBY
+    require "steam_api_client"
+    client = SteamApiClient::Client.new(api_token: "standalone-key")
+    request = SteamApiClient::Request.new(
+      endpoint: SteamApiClient::Endpoints::ALL[:player_level],
+      params: {steamid: 76561197960435530},
+      client: client
+    )
+    print request.send(:url)
+  RUBY
 
   def endpoint = SteamApiClient::Endpoints::ALL[:player_summaries]
 
@@ -17,6 +33,23 @@ class RequestTest < SteamApiClient::Test
     request = build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123})
 
     assert_equal "https://store.steampowered.com/api/appdetails/?appids=123&cc=US&l=en", request.send(:url)
+  end
+
+  def test_loads_alone_and_builds_a_url_without_faraday_loading_uri
+    Dir.mktmpdir do |stubs|
+      File.write(File.join(stubs, "faraday.rb"), "")
+      Dir.mkdir(File.join(stubs, "faraday"))
+      File.write(File.join(stubs, "faraday", "retry.rb"), "")
+      env = {"RUBYOPT" => nil, "RUBYLIB" => nil}
+
+      output, errors, status = Open3.capture3(
+        env, RbConfig.ruby, "--disable-gems", "-I#{ROOT_LIB}", "-I#{stubs}", "-e", STANDALONE_SCRIPT
+      )
+
+      assert_empty errors
+      assert_predicate status, :success?, output
+      assert_equal "https://api.steampowered.com/IPlayerService/GetSteamLevel/v0001/?key=standalone-key&steamid=76561197960435530", output
+    end
   end
 
   def test_checks_the_params_before_anything_else
