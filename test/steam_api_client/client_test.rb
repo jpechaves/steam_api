@@ -55,6 +55,41 @@ class ClientTest < SteamApiClient::Test
     assert_attributes Client.new(timeout: 1.5, connect_timeout: 0.5), timeout: 1.5, connect_timeout: 0.5
   end
 
+  def test_rejects_invalid_timeouts_at_construction
+    [0, -1, "10"].each do |bad|
+      error = assert_raises(ArgumentError) { Client.new(timeout: bad) }
+      assert_equal "timeout must be a positive number of seconds, got #{bad.inspect}", error.message
+
+      error = assert_raises(ArgumentError) { Client.new(connect_timeout: bad) }
+      assert_equal "connect_timeout must be a positive number of seconds, got #{bad.inspect}", error.message
+    end
+  end
+
+  def test_rejects_invalid_timeouts_set_globally
+    error = assert_raises(ArgumentError) { Client.configure { |config| config.timeout = "10" } }
+    assert_equal 'timeout must be a positive number of seconds, got "10"', error.message
+  end
+
+  def test_timeout_writers_validate_and_nil_falls_back_to_the_configured_one
+    Client.configure do |config|
+      config.timeout = 30
+      config.connect_timeout = 2
+    end
+    client = Client.new(timeout: 1.5, connect_timeout: 0.5)
+
+    error = assert_raises(ArgumentError) { client.timeout = "10" }
+    assert_equal 'timeout must be a positive number of seconds, got "10"', error.message
+    error = assert_raises(ArgumentError) { client.connect_timeout = -1 }
+    assert_equal "connect_timeout must be a positive number of seconds, got -1", error.message
+    assert_attributes client, timeout: 1.5, connect_timeout: 0.5
+
+    client.timeout = nil
+    client.connect_timeout = nil
+
+    assert_attributes client, timeout: 30, connect_timeout: 2
+    assert_attributes Client.new(timeout: nil, connect_timeout: nil), timeout: 30, connect_timeout: 2
+  end
+
   def test_adapter_defaults_to_faradays_net_http_adapter
     assert_equal :net_http, Client.new.adapter
   end

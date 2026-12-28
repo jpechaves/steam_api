@@ -68,7 +68,7 @@ module SteamApiClient
           # The previous page's last_app_id (0 for the first page)
           last_appid: param.integer(default: 0),
           # Apps per page, from 1 to 50,000
-          max_results: param.integer(default: 10_000, in: 1..50_000),
+          max_results: param.integer(default: 10_000, allowed: 1..50_000),
           # Only apps with a description in this language, e.g. "portuguese"
           have_description_language: param.string(default: nil)
         }
@@ -174,7 +174,7 @@ module SteamApiClient
       # @see https://developer.valvesoftware.com/wiki/Steam_Web_API#GetFriendList_.28v0001.29
       Endpoint.new(
         :player_friends, "ISteamUser/GetFriendList/v0001/", returns: [Friend], at: %i[friendslist friends],
-        params: {steamid: param.integer, relationship: param.string(default: "all", in: %w[all friend])}
+        params: {steamid: param.integer, relationship: param.string(default: "all", allowed: %w[all friend])}
       ),
 
       # A player's stats and achievements in a game => PlayerGameStats
@@ -221,7 +221,7 @@ module SteamApiClient
         params: {
           vanityurl: param.string,
           # 1: player (Steam's default), 2: group, 3: official game group
-          url_type: param.integer(default: nil, in: [1, 2, 3])
+          url_type: param.integer(default: nil, allowed: [1, 2, 3])
         }
       ),
 

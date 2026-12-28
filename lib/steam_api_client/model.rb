@@ -96,6 +96,14 @@ module SteamApiClient
       end
     end
 
+    # Whether a value is a String of decimal digits, as Scalars reads integers
+    # @api private
+    # @param [Object] value
+    # @return [Boolean]
+    def self.integer_string?(value)
+      value.is_a?(String) && value.match?(Scalars::INTEGER)
+    end
+
     # A frozen copy of a declaration's list or string, so changing the original, or what
     # a reader returns, can't change the declaration. Anything else is returned as it is.
     # @api private
@@ -172,5 +180,7 @@ module SteamApiClient
         end
       end
     end
+
+    private_constant :ClassMethods, :InstanceMethods
   end
 end

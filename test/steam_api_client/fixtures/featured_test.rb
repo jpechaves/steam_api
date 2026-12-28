@@ -113,7 +113,16 @@ class FeaturedFixtureTest < SteamApiClient::Test
         "1": {id: "cat_spotlight", name: "Spotlights", items: "x"}
       })
     end
-    assert_equal "spotlights: items: expected a list, got String", error.cause.message
+    assert_equal "spotlights: items: expected an object, got String", error.cause.message
+  end
+
+  def test_featured_categories_allows_a_spotlight_without_body_or_url
+    result = parse_categories({
+      "0": {id: "cat_spotlight", name: "Spotlights", items: [{name: "MIDWEEK DEAL", header_image: "https://cdn.example/a.jpg"}]},
+      "6": {id: "cat_dailydeal", name: "Daily Deal", items: [{id: 1167950, name: "Vampire's Fall: Origins", final_price: 129}]}
+    })
+
+    assert_attributes result.spotlights.items.first, name: "MIDWEEK DEAL", body: nil, url: nil
   end
 
   def test_featured_categories_finds_a_spotlight_away_from_0_and_a_daily_deal_away_from_6

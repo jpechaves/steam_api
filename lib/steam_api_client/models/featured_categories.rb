@@ -5,12 +5,8 @@ require_relative "featured_item"
 
 module SteamApiClient
   # Built first, then named under FeaturedCategories below
-  spotlight = Model.define(
-    name: :string,
-    header_image: :string,
-    body: :string,
-    url: :string
-  )
+  optional_string = [:string, optional: true].freeze
+  spotlight = Model.define(name: :string, header_image: :string, body: optional_string, url: optional_string)
   spotlight_category = Model.define(
     # e.g. "cat_spotlight"
     id: :string,
@@ -65,17 +61,7 @@ module SteamApiClient
     # @raise [Model::Error] if a category's items isn't a list
     def self.spotlights(categories)
       found = categories.select { |category| category[:id] == "cat_spotlight" }
-      return if found.empty?
-
-      lists = found.map do |category|
-        items = category[:items]
-        next [] if items.nil?
-        raise Model::Error, "spotlights: items: expected a list, got #{items.class}" unless items.is_a?(Array)
-
-        items
-      end
-      first = found.first
-      found.one? ? first : first.merge(items: lists.flatten(1))
+      found.first&.merge(items: found.flat_map { |category| category[:items] || [] })
     end
     private_class_method :spotlights
   end

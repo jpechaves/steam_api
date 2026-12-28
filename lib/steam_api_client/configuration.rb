@@ -14,9 +14,9 @@ module SteamApiClient
     attr_accessor :api_token
     # How long to wait for Steam's answer, in seconds. With :net_http this limits each read,
     # not the whole request: an answer that arrives slowly, in pieces, can take longer.
-    attr_accessor :timeout
+    attr_reader :timeout
     # Maximum time, in seconds, to establish the connection
-    attr_accessor :connect_timeout
+    attr_reader :connect_timeout
     # Faraday adapter used for the requests, e.g. :net_http (default) or any
     # adapter gem the app installs
     attr_accessor :adapter
@@ -48,6 +48,16 @@ module SteamApiClient
       block ? @connection = block : @connection
     end
 
+    # @raise [ArgumentError] if it isn't a positive number of seconds
+    def timeout=(seconds)
+      @timeout = self.class.checked_seconds(:timeout, seconds)
+    end
+
+    # @raise [ArgumentError] if it isn't a positive number of seconds
+    def connect_timeout=(seconds)
+      @connect_timeout = self.class.checked_seconds(:connect_timeout, seconds)
+    end
+
     # Tells whether a usable API token is configured
     # @return [Boolean]
     def token?
@@ -66,6 +76,17 @@ module SteamApiClient
     # @return [String]
     def inspect
       self.class.inspect_settings(self)
+    end
+
+    # @api private
+    # @param [Symbol] name the setting, for the error message
+    # @param [Object] value
+    # @return [Numeric] the value, when it is a positive number of seconds
+    # @raise [ArgumentError] if it isn't a positive number of seconds
+    def self.checked_seconds(name, value)
+      return value if value.is_a?(::Numeric) && value.real? && value.finite? && value.positive?
+
+      raise ArgumentError, "#{name} must be a positive number of seconds, got #{value.inspect}"
     end
 
     # The settings of a Configuration or a Client, with the token redacted
