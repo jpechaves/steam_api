@@ -64,7 +64,17 @@ module SteamApiClient
       end
     end
 
-    attr_writer :api_token, :base_url, :store_url, :timeout, :connect_timeout
+    attr_writer :api_token
+
+    # @raise [ArgumentError] if it has credentials, or isn't a URL, or nil to use the global one
+    def base_url=(url)
+      @base_url = url.nil? ? nil : Configuration.checked_url(:base_url, url)
+    end
+
+    # @raise [ArgumentError] if it has credentials, or isn't a URL, or nil to use the global one
+    def store_url=(url)
+      @store_url = url.nil? ? nil : Configuration.checked_url(:store_url, url)
+    end
 
     # One method per endpoint, e.g. `client.player_level.retrieve(steamid: ...)`
     # @see SteamApiClient::Endpoints
@@ -76,10 +86,10 @@ module SteamApiClient
     # The block customizes this client's connection (middleware, adapter options...). It runs
     # when the connection is built, after the global `config.connection` block.
     # @param [String, nil] api_token the Steam Web API token
-    # @param [String, nil] base_url where the Steam Web API's paths start
-    # @param [String, nil] store_url where the Storefront API's paths start
-    # @param [Numeric, nil] timeout how long to wait for Steam's answer, in seconds
-    # @param [Numeric, nil] connect_timeout how long to wait to connect, in seconds
+    # @param [String, nil] base_url where the Steam Web API's paths start. Must not include credentials.
+    # @param [String, nil] store_url where the Storefront API's paths start. Must not include credentials.
+    # @param [Numeric, nil] timeout how long to wait for Steam's answer, in seconds. Must be positive.
+    # @param [Numeric, nil] connect_timeout how long to wait to connect, in seconds. Must be positive.
     # @param [Symbol, nil] adapter the Faraday adapter
     # @param [Integer, nil] retries how many times to retry a 429, 502, 503 or 504 answer
     # @param [Numeric, nil] max_retry_wait the longest wait before a retry, in seconds
@@ -87,8 +97,8 @@ module SteamApiClient
     def initialize(api_token: nil, base_url: nil, store_url: nil, timeout: nil, connect_timeout: nil, adapter: nil,
       retries: nil, max_retry_wait: nil, &connection_block)
       @api_token = api_token
-      @base_url = base_url
-      @store_url = store_url
+      @base_url = base_url.nil? ? nil : Configuration.checked_url(:base_url, base_url)
+      @store_url = store_url.nil? ? nil : Configuration.checked_url(:store_url, store_url)
       @timeout = timeout
       @connect_timeout = connect_timeout
       @adapter = adapter
@@ -96,8 +106,19 @@ module SteamApiClient
       @max_retry_wait = max_retry_wait
       @connection_block = connection_block
       @connection_lock = Mutex.new
+      validate_timeouts
 
       @requestors = Endpoints::ALL.transform_values { |endpoint| Requestor.new(self, endpoint) }
+    end
+
+    # @raise [ArgumentError] if it isn't a positive number of seconds, or nil to use the global one
+    def timeout=(seconds)
+      @timeout = seconds.nil? ? nil : Configuration.checked_seconds(:timeout, seconds)
+    end
+
+    # @raise [ArgumentError] if it isn't a positive number of seconds, or nil to use the global one
+    def connect_timeout=(seconds)
+      @connect_timeout = seconds.nil? ? nil : Configuration.checked_seconds(:connect_timeout, seconds)
     end
 
     # The token sent to the endpoints that need one. Falls back to the global one, set
@@ -205,6 +226,11 @@ module SteamApiClient
     end
 
     private
+
+    def validate_timeouts
+      Configuration.checked_seconds(:timeout, timeout)
+      Configuration.checked_seconds(:connect_timeout, connect_timeout)
+    end
 
     def build_connection
       ::Faraday.new do |faraday|

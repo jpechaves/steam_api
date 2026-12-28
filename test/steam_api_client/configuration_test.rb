@@ -22,6 +22,16 @@ class ConfigurationTest < SteamApiClient::Test
     assert_attributes @config, api_token: "token", base_url: "https://steam-proxy.example/api", store_url: "https://store-proxy.example/api/", timeout: 30, connect_timeout: 2, adapter: :test, retries: 3, max_retry_wait: 10
   end
 
+  def test_rejects_timeouts_that_are_not_positive_numbers_of_seconds
+    [0, -1, "10", nil, Float::INFINITY].each do |bad|
+      error = assert_raises(ArgumentError) { @config.timeout = bad }
+      assert_equal "timeout must be a positive number of seconds, got #{bad.inspect}", error.message
+
+      error = assert_raises(ArgumentError) { @config.connect_timeout = bad }
+      assert_equal "connect_timeout must be a positive number of seconds, got #{bad.inspect}", error.message
+    end
+  end
+
   def test_returns_the_settings_as_a_hash
     assert_equal({api_token: nil, base_url: "https://api.steampowered.com", store_url: "https://store.steampowered.com/api/", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
@@ -38,21 +48,14 @@ class ConfigurationTest < SteamApiClient::Test
     assert_equal({api_token: "[REDACTED]", base_url: "https://api.steampowered.com", store_url: "https://store.steampowered.com/api/", timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30}, @config.to_h)
   end
 
-  def test_to_h_redacts_userinfo_from_base_and_store_urls
-    @config.base_url = "https://user:SECRET@proxy.example/"
-    @config.store_url = "https://user:SECRET@store-proxy.example/api/"
-
-    hash = @config.to_h
-
-    refute_includes hash[:base_url], "user"
-    refute_includes hash[:base_url], "SECRET"
-    assert_includes hash[:base_url], "proxy.example"
-    refute_includes hash[:store_url], "user"
-    refute_includes hash[:store_url], "SECRET"
-    assert_includes hash[:store_url], "store-proxy.example"
-    # The other settings behave as before
-    assert_equal({api_token: nil, timeout: 10, connect_timeout: 5, adapter: :net_http, retries: 0, max_retry_wait: 30},
-      hash.slice(:api_token, :timeout, :connect_timeout, :adapter, :retries, :max_retry_wait))
+  def test_rejects_base_and_store_urls_with_credentials_without_showing_them
+    ["https://user:SECRET@proxy.example/", "https://user:SECRET@proxy.example/api"].each do |url|
+      [:base_url, :store_url].each do |setting|
+        error = assert_raises(ArgumentError) { @config.public_send(:"#{setting}=", url) }
+        refute_includes error.message, "SECRET"
+        refute_includes error.message, url
+      end
+    end
   end
 
   def test_shows_an_empty_token_as_none_in_to_h_and_inspect

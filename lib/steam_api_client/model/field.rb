@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../path"
+
 module SteamApiClient
   module Model
     # One field of a model: where to read it in Steam's JSON and how to convert it
@@ -39,12 +41,10 @@ module SteamApiClient
       private
 
       def dig(json)
-        @path.reduce(json) do |object, key|
-          return MISSING unless object.is_a?(Hash) && object.key?(key)
-
-          object[key]
-        end
+        Path.dig(json, @path, missing: MISSING)
       end
     end
+
+    private_constant :Field
   end
 end
