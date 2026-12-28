@@ -49,7 +49,7 @@ class SteamApiEndpointsTest < SteamApiClient::Test
     assert_single result, steam_id: 76561197960435530, vac_banned: true, days_since_last_ban: 10
   end
 
-  # Steam sends null for a deleted account
+  # Null entries in Steam's list are left out as a precaution
   def test_player_bans_leaves_out_a_deleted_player_steam_sends_as_null
     stub_steam("#{WEB_API}/ISteamUser/GetPlayerBans/v1/?key=test-key&steamids=76561197960435530%2C76561198000000001", {
       players: [{SteamId: "76561197960435530", CommunityBanned: false, VACBanned: false, NumberOfVACBans: 0,

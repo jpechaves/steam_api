@@ -38,7 +38,7 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | `max_retry_wait` | `30` | The longest wait before a retry, in seconds |
 | `connection { \|faraday\| ... }` | none | Customizes the Faraday connection (middleware, adapter options) |
 
-Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs.
+Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs. `timeout` and `connect_timeout` must be positive numbers of seconds. `Client.configure` rejects other values (including `nil`) with `ArgumentError`; `Client.new` and the client's writers also accept `nil` to fall back to the global value.
 
 ```ruby
 SteamApiClient::Client.configure do |config|
@@ -514,7 +514,7 @@ Results are immutable [`Data`](https://docs.ruby-lang.org/en/3.3/Data.html) obje
 - `#to_h` returns a plain Hash, nested parts included. `#to_json` and `#as_json` use the same shape, so `JSON.generate(model)` works.
 - `#inspect` shortens long strings and lists, so a model with full HTML descriptions stays readable in a console or log.
 - `Model.fields` exposes each model's fields for introspection; the [Model fields](#model-fields) section lists the same fields and the docs test checks that they stay in sync.
-- Lists Steam leaves out are `[]`. Data that isn't visible (private profiles, unavailable apps, unmatched vanity URLs) is `nil`. A `null` entry inside a list (Steam sends one for a deleted player) is left out, so a list holds only values of its type.
+- Lists Steam leaves out are `[]`. Data that isn't visible (private profiles, unavailable apps, unmatched vanity URLs) is `nil`. A `null` entry inside a list is left out as a precaution, so a list holds only values of its type.
 
 ## Errors
 

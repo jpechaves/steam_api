@@ -22,8 +22,8 @@ module SteamApiClient
   # - `default:` the value used when Steam leaves the key out or sends null (implies optional)
   #
   # Values are converted (Steam often sends numbers as strings), nil passes through for a field
-  # (Steam sends null for values it doesn't have), null entries inside a list are left out (Steam
-  # sends null for e.g. a deleted player), and anything else raises Model::Error.
+  # (Steam sends null for values it doesn't have), null entries inside a list are left out as a
+  # precaution, and anything else raises Model::Error.
   module Model
     # The longest inspect output, so a model with long HTML descriptions stays readable
     INSPECT_LIMIT = 1000
@@ -72,11 +72,11 @@ module SteamApiClient
       end
     end
 
-    # Steam sends a null entry for a deleted player, so null items are left out of the list
+    # Null items are left out of the list as a precaution; other values, including false, are kept
     def self.cast_list(type, value)
       raise Error, "expected a list, got #{value.class}" unless value.is_a?(Array)
 
-      value.filter_map { |item| cast(type, item) }.freeze
+      value.map { |item| cast(type, item) }.compact.freeze
     end
     private_class_method :cast_list
 
@@ -96,6 +96,14 @@ module SteamApiClient
       when Array then value.map { |item| to_plain(item) }
       else value
       end
+    end
+
+    # Whether a value is a String of decimal digits, as Scalars reads integers
+    # @api private
+    # @param [Object] value
+    # @return [Boolean]
+    def self.integer_string?(value)
+      value.is_a?(String) && value.match?(Scalars::INTEGER)
     end
 
     # A frozen copy of a declaration's list or string, so changing the original, or what
@@ -174,5 +182,7 @@ module SteamApiClient
         end
       end
     end
+
+    private_constant :ClassMethods, :InstanceMethods
   end
 end

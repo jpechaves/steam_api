@@ -12,7 +12,7 @@ class EndpointTest < SteamApiClient::Test
         steamid: Param.integer,
         appids: Param.integer_list,
         flag: Param.boolean(default: false),
-        relationship: Param.string(default: "all", in: %w[all friend]),
+        relationship: Param.string(default: "all", allowed: %w[all friend]),
         country_code: Param.string(as: :cc, default: "US"),
         tags: Param.string_list(default: [])
       }
@@ -93,10 +93,19 @@ class EndpointTest < SteamApiClient::Test
     assert_argument_error(/tags items must not contain commas/) { @endpoint.query(steamid: 1, appids: [1], tags: [:"a,b"]) }
   end
 
+  def test_param_is_public_but_key_path_and_model_internals_are_private
+    assert SteamApiClient::Endpoint.const_defined?(:Param)
+    assert_raises(NameError) { SteamApiClient::Endpoint::KeyPath }
+    assert_raises(NameError) { SteamApiClient::Model::Field }
+    assert_raises(NameError) { SteamApiClient::Model::Scalars }
+    assert_raises(NameError) { SteamApiClient::Model::ClassMethods }
+    assert_raises(NameError) { SteamApiClient::Model::InstanceMethods }
+  end
+
   def test_param_keeps_frozen_copies_of_its_allowed_values_and_default
     allowed = [+"all", +"friend"]
     default = [+"basic"]
-    param = Param.string_list(default: default, in: allowed)
+    param = Param.string_list(default: default, allowed: allowed)
     allowed << "enemy"
     default.first << ",platforms"
 
@@ -153,7 +162,7 @@ class EndpointTest < SteamApiClient::Test
   end
 
   def test_query_checks_allowed_ranges
-    endpoint = Endpoint.new(:x, "I/M/v1/", returns: :integer, params: {n: Param.integer(in: 1..10)})
+    endpoint = Endpoint.new(:x, "I/M/v1/", returns: :integer, params: {n: Param.integer(allowed: 1..10)})
 
     assert_equal({n: 10}, endpoint.query(n: 10))
     assert_argument_error("n must be between 1 and 10, got 11") { endpoint.query(n: 11) }

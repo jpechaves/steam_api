@@ -124,6 +124,7 @@ class ModelTest < SteamApiClient::Test
 
   def test_cast_leaves_null_items_out_of_lists
     assert_equal [1, 2], cast([:integer], [1, nil, "2"])
+    assert_equal [true, false], cast([:boolean], [true, nil, false])
     assert_equal [@item.new(name: "hat", count: nil)], cast([@item], [{name: "hat"}, nil, []])
   end
 
