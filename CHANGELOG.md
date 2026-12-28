@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `app_details` no longer sends an empty `filters=` param when `filters:` isn't given (#237).
 - Results are now frozen all the way down: strings and lists returned by models and endpoints are frozen too, so `persona_name << "..."` and `tags.clear` raise `FrozenError` as the docs promise. `to_h` still returns a new mutable Hash, but the strings in it are frozen (#156).
 - `timeout` and `connect_timeout` must now be positive numbers of seconds. `Client.configure` rejects `"10"`, `0`, `-1` and `nil` with `ArgumentError`; `Client.new` and the client's `timeout=`/`connect_timeout=` writers reject those values too, with `nil` falling back to the global value. Invalid timeouts used to be accepted and fail with a raw `TypeError` or `ArgumentError` from Net::HTTP on the first request; a global `nil` used to mean Net::HTTP's 60s read timeout (#153).
+- Internal cleanup: `Endpoint::KeyPath` and `Model::Field` share one path helper, `Endpoint::Param` takes `allowed:` instead of `in:`, and internal endpoint/model constants are private (#163).
 
 ### Fixed
 
