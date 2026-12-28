@@ -4,8 +4,6 @@ module SteamApiClient
   # Global defaults for every Client, set with `SteamApiClient::Client.configure`.
   # Values given to Client.new override them.
   class Configuration
-    DEFAULT_BASE_URL = "https://api.steampowered.com"
-    DEFAULT_STORE_URL = "https://store.steampowered.com/api/"
     DEFAULT_TIMEOUT = 10
     DEFAULT_CONNECT_TIMEOUT = 5
     DEFAULT_ADAPTER = :net_http
@@ -35,8 +33,8 @@ module SteamApiClient
 
     def initialize
       @api_token = nil
-      @base_url = DEFAULT_BASE_URL
-      @store_url = DEFAULT_STORE_URL
+      @base_url = "https://api.steampowered.com"
+      @store_url = "https://store.steampowered.com/api/"
       @timeout = DEFAULT_TIMEOUT
       @connect_timeout = DEFAULT_CONNECT_TIMEOUT
       @adapter = DEFAULT_ADAPTER

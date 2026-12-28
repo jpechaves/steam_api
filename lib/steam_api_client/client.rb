@@ -21,9 +21,9 @@ module SteamApiClient
   # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI
   class Client
     # Where the Steam Web API's paths start
-    BASE_ENDPOINT = Configuration::DEFAULT_BASE_URL
+    BASE_ENDPOINT = "https://api.steampowered.com"
     # Where the Storefront API's paths start
-    STOREFRONT_API_ENDPOINT = Configuration::DEFAULT_STORE_URL
+    STOREFRONT_API_ENDPOINT = "https://store.steampowered.com/api/"
     DEFAULT_TIMEOUT = Configuration::DEFAULT_TIMEOUT
     DEFAULT_CONNECT_TIMEOUT = Configuration::DEFAULT_CONNECT_TIMEOUT
     DEFAULT_ADAPTER = Configuration::DEFAULT_ADAPTER
