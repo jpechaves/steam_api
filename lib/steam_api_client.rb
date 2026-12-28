@@ -3,6 +3,7 @@
 require "json"
 require "time"
 require "singleton"
+require "uri"
 require "faraday"
 require "faraday/retry"
 
