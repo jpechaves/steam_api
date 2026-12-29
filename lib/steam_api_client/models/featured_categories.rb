@@ -45,25 +45,17 @@ module SteamApiClient
       raise Model::Error, "expected an object, got #{json.class}" unless json.is_a?(Hash)
       return if json.empty?
 
-      categories = json.values.grep(Hash)
-      json.slice(:specials, :coming_soon, :top_sellers, :new_releases).merge(
-        spotlights: spotlights(categories),
-        daily_deal: categories.find { |category| category[:id] == "cat_dailydeal" }
+      by_id = json.values.grep(Hash).group_by { |category| category[:id] }
+      # Older responses send each spotlight as its own "cat_spotlight" category
+      # under its position ("0", "1", ...), newer ones send one category whose
+      # items are all the spotlights. Their items are joined into one category so
+      # every spotlight is returned.
+      spotlights = by_id.fetch("cat_spotlight", [])
+      json.merge(
+        spotlights: spotlights.first&.merge(items: spotlights.flat_map { |category| category[:items] || [] }),
+        daily_deal: by_id["cat_dailydeal"]&.first
       )
     end
-
-    # Older responses send each spotlight as its own "cat_spotlight" category
-    # under its position ("0", "1", ...), newer ones send one category whose
-    # items are all the spotlights. Their items are joined into one category so
-    # every spotlight is returned.
-    # @param [Array<Hash>] categories the response's category objects
-    # @return [Hash, nil] one SpotlightCategory's JSON, or nil when there's none
-    # @raise [Model::Error] if a category's items isn't a list
-    def self.spotlights(categories)
-      found = categories.select { |category| category[:id] == "cat_spotlight" }
-      found.first&.merge(items: found.flat_map { |category| category[:items] || [] })
-    end
-    private_class_method :spotlights
   end
   FeaturedCategories.const_set(:Category, category)
   FeaturedCategories.const_set(:Spotlight, spotlight)
