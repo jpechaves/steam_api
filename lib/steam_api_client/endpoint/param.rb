@@ -4,14 +4,12 @@ module SteamApiClient
   class Endpoint
     # A query param: checks and converts the value given to #retrieve. Each of TYPES has a
     # shortcut, e.g. `Param.integer(default: 20)` for `Param.new(:integer, default: 20)`.
-    class Param
+    class Param < Data.define(:type, :as, :default, :allowed, :min, :max)
       # What #retrieve accepts for the param. Lists take an Array, sent comma-separated, or as
       # one param per item (`name[0]=1&name[1]=2`) when indexed.
       TYPES = %i[integer integer_list indexed_integer_list string string_list boolean].freeze
       NO_DEFAULT = Object.new.freeze
       private_constant :NO_DEFAULT
-
-      attr_reader :type, :as, :default, :allowed, :min, :max
 
       TYPES.each do |type|
         define_singleton_method(type) { |**options| new(type, **options) }
@@ -25,7 +23,13 @@ module SteamApiClient
       # @param [Integer, nil] min the fewest items a list may have
       # @param [Integer, nil] max the most items a list may have (Steam silently ignores the rest)
       # @raise [ArgumentError] on an unknown type, a bound for a param that isn't a list, or a bound that isn't a positive Integer
-      def initialize(type, as: nil, default: NO_DEFAULT, allowed: nil, min: nil, max: nil)
+      def self.new(type, as: nil, default: NO_DEFAULT, allowed: nil, min: nil, max: nil)
+        super(type: type, as: as, default: default, allowed: allowed, min: min, max: max)
+      end
+
+      # Data#with calls #initialize directly with the members as keywords, so the checks and
+      # frozen copies live here to cover both .new and .with.
+      def initialize(type:, as: nil, default: NO_DEFAULT, allowed: nil, min: nil, max: nil)
         raise ArgumentError, "type must be one of #{TYPES.inspect}, got #{type.inspect}" unless TYPES.include?(type)
 
         list = type.end_with?("_list")
@@ -37,14 +41,15 @@ module SteamApiClient
           raise ArgumentError, "min must not be greater than max, got min #{min} and max #{max}"
         end
 
-        @type = type
-        @as = as
-        @default = Model.frozen_copy(default)
-        @allowed = Model.frozen_copy(allowed)
-        # An indexed list without items would send no filter at all
-        @min = min || ((type == :indexed_integer_list) ? 1 : nil)
-        @max = max
-        freeze
+        super(
+          type: type,
+          as: as,
+          default: Model.frozen_copy(default),
+          allowed: Model.frozen_copy(allowed),
+          # An indexed list without items would send no filter at all
+          min: min || ((type == :indexed_integer_list) ? 1 : nil),
+          max: max
+        )
       end
 
       # @return [Boolean] whether #retrieve needs the keyword
