@@ -22,6 +22,7 @@ module SteamApiClient
     large_capsule_image: [:string, optional: true],
     small_capsule_image: [:string, optional: true],
     header_image: [:string, optional: true],
+    headline: [:string, optional: true],
     windows_available: [:boolean, optional: true],
     mac_available: [:boolean, optional: true],
     linux_available: [:boolean, optional: true],

@@ -109,10 +109,11 @@ module SteamApiClient
         params: store_params
       ),
 
-      # The store front page's specials, top sellers, new releases and upcoming apps => FeaturedCategories
+      # The store front page's specials, top sellers, new releases, spotlights and daily deal => FeaturedCategories
       # @see https://wiki.teamfortress.com/wiki/User:RJackson/StorefrontAPI#featuredcategories
       Endpoint.new(
         :featured_categories, "featuredcategories/", api: :store, key: false, returns: FeaturedCategories,
+        at: FeaturedCategories.method(:unwrap),
         params: store_params
       ),
 

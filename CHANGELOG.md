@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Every error the gem defines inherits `SteamApiClient::Errors::Error`, so one `rescue` catches them all. Invalid arguments still raise `ArgumentError`. `ApiError` and its subclasses have public `status_code` and `response` readers, and can be raised with just a message, e.g. `raise SteamApiClient::Errors::HttpNotFound, "no such app"` in your specs (#155).
 - List params take a `min:` bound and reject non-positive or non-Integer `min:`/`max:` declarations, or a `min:` greater than `max:`, at load time (#237).
+- `featured_categories` returns `spotlights` and `daily_deal`, found by the category ids Steam sends (`cat_spotlight` and `cat_dailydeal`) rather than by their position. `featured` items read `headline` when Steam sends it, and `AppDetails::HighlightedAchievement` has `hidden` and `archived`. Each is `nil` when Steam leaves it out (#174).
 
 ### Changed
 
@@ -17,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `player_summaries` and `player_bans` raise `ArgumentError` for an empty `steamids:` list before any request (it used to send `?steamids=` to Steam). `app_list` checks that `max_results:` is between 1 and 50,000; values outside that range used to be accepted (`max_results: 0` returned 10,000 apps and values over 50,000 were capped) (#237).
 - `app_details` no longer sends an empty `filters=` param when `filters:` isn't given (#237).
 - Results are now frozen all the way down: strings and lists returned by models and endpoints are frozen too, so `persona_name << "..."` and `tags.clear` raise `FrozenError` as the docs promise. `to_h` still returns a new mutable Hash, but the strings in it are frozen (#156).
+- `PlayerAchievements::Achievement` now calls the API name `name` and the localized name `display_name`, matching `AppSchema::Achievement` and the other achievement models. If your code reads `api_name` or the localized `name`, use `name` and `display_name` (#174).
 - `timeout` and `connect_timeout` must now be positive numbers of seconds. `Client.configure` rejects `"10"`, `0`, `-1` and `nil` with `ArgumentError`; `Client.new` and the client's `timeout=`/`connect_timeout=` writers reject those values too, with `nil` falling back to the global value. Invalid timeouts used to be accepted and fail with a raw `TypeError` or `ArgumentError` from Net::HTTP on the first request; a global `nil` used to mean Net::HTTP's 60s read timeout (#153).
 - Internal cleanup: `Endpoint::KeyPath` and `Model::Field` share one path helper, `Endpoint::Param` takes `allowed:` instead of `in:`, and internal endpoint/model constants are private (#163).
 
