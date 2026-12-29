@@ -146,6 +146,21 @@ class ModelTest < SteamApiClient::Test
     assert_equal @item, @player.fields[:best].type
   end
 
+  def test_fields_compare_by_value
+    assert_equal Model.define(level: [:string, from: %i[stats level]]).fields[:level],
+      Model.define(level: [:string, from: %i[stats level]]).fields[:level]
+    refute_equal Model.define(level: :string).fields[:level], Model.define(level: :integer).fields[:level]
+  end
+
+  def test_field_with_runs_the_same_checks_and_frozen_copies_as_new
+    field = Model.define(level: :string).fields[:level]
+
+    assert field.with(default: "x").optional
+    path = %i[a]
+    assert_predicate field.with(path: path).path, :frozen?
+    assert_equal "x", field.with(path: %i[a], default: "x").read({})
+  end
+
   def test_fields_and_their_paths_and_types_are_frozen_copies
     path, type = %i[stats level], [:string]
     field = SteamApiClient::Model.define(level: [type, from: path]).fields[:level]
@@ -154,7 +169,7 @@ class ModelTest < SteamApiClient::Test
 
     assert_equal ["a"], field.read({stats: {level: ["a"]}})
     assert_equal [:string], field.type
-    [field, field.type, field.instance_variable_get(:@path)].each { |value| assert_predicate value, :frozen? }
+    [field, field.type, field.path].each { |value| assert_predicate value, :frozen? }
   end
 
   def test_serializes_as_json_from_to_h

@@ -78,6 +78,21 @@ class EndpointTest < SteamApiClient::Test
     refute_predicate Param.integer(default: nil), :required?
   end
 
+  def test_param_compares_by_value_and_is_frozen
+    param = Param.string(default: "US", allowed: %w[US GB])
+
+    assert_equal Param.string(default: "US", allowed: %w[US GB]), param
+    refute_equal Param.string(default: "US", allowed: %w[US FR]), param
+    assert_predicate param, :frozen?
+  end
+
+  def test_param_with_runs_the_same_checks_and_frozen_copies_as_new
+    assert_raises(ArgumentError) { Param.integer(max: 5).with(min: 10) }
+    allowed = %w[US GB]
+    assert_equal Param.string(allowed: allowed), Param.string.with(allowed: allowed)
+    assert_predicate Param.string.with(allowed: allowed).allowed, :frozen?
+  end
+
   def test_param_limits_the_size_of_lists_with_max
     ids = Param.integer_list(max: 3)
 
@@ -293,5 +308,13 @@ class RequestorTest < SteamApiClient::Test
 
   def test_shows_its_endpoint_in_inspect_not_the_client
     assert_equal "#<SteamApiClient::Requestor player_level IPlayerService/GetSteamLevel/v0001/>", client.player_level.inspect
+    assert_equal client.player_level.inspect, client.player_level.pretty_inspect.chomp
+  end
+
+  def test_can_be_stubbed_with_a_singleton_method
+    requestor = client.player_level
+    requestor.define_singleton_method(:retrieve) { |**| 42 }
+
+    assert_equal 42, requestor.retrieve
   end
 end
