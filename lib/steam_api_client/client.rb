@@ -66,6 +66,16 @@ module SteamApiClient
 
     attr_writer :api_token
 
+    # The URL settings, each falling back to the global one when the client was given none.
+    # Setting one to nil restores that fallback; a value that has credentials, or isn't an http or
+    # https URL with a host, raises ArgumentError.
+    %i[base_url store_url].each do |name|
+      define_method(name) { instance_variable_get(:"@#{name}") || config.public_send(name) }
+      define_method(:"#{name}=") do |url|
+        instance_variable_set(:"@#{name}", url.nil? ? nil : Configuration.checked_url(name, url))
+      end
+    end
+
     # One method per endpoint, e.g. `client.player_level.retrieve(steamid: ...)`
     # @see SteamApiClient::Endpoints
     Endpoints::ALL.each_key do |name|
@@ -76,15 +86,19 @@ module SteamApiClient
     # The block customizes this client's connection (middleware, adapter options...). It runs
     # when the connection is built, after the global `config.connection` block.
     # @param [String, nil] api_token the Steam Web API token
+    # @param [String, nil] base_url where the Steam Web API's paths start. Must be http or https with a host, and no credentials.
+    # @param [String, nil] store_url where the Storefront API's paths start. Must be http or https with a host, and no credentials.
     # @param [Numeric, nil] timeout how long to wait for Steam's answer, in seconds. Must be positive.
     # @param [Numeric, nil] connect_timeout how long to wait to connect, in seconds. Must be positive.
     # @param [Symbol, nil] adapter the Faraday adapter
     # @param [Integer, nil] retries how many times to retry a 429, 502, 503 or 504 answer
     # @param [Numeric, nil] max_retry_wait the longest wait before a retry, in seconds
     # @yieldparam [Faraday::Connection] faraday
-    def initialize(api_token: nil, timeout: nil, connect_timeout: nil, adapter: nil, retries: nil, max_retry_wait: nil,
-      &connection_block)
+    def initialize(api_token: nil, base_url: nil, store_url: nil, timeout: nil, connect_timeout: nil, adapter: nil,
+      retries: nil, max_retry_wait: nil, &connection_block)
       @api_token = api_token
+      self.base_url = base_url
+      self.store_url = store_url
       @timeout = timeout
       @connect_timeout = connect_timeout
       @adapter = adapter
@@ -193,12 +207,12 @@ module SteamApiClient
 
     # @return [String] where the Steam Web API's paths start
     def base_endpoint
-      BASE_ENDPOINT
+      base_url
     end
 
     # @return [String] where the Storefront API's paths start
     def storefront_endpoint
-      STOREFRONT_API_ENDPOINT
+      store_url
     end
 
     private

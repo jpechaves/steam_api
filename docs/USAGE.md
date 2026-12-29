@@ -31,6 +31,8 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | Setting | Default | Meaning |
 |---|---|---|
 | `api_token` | `nil` | Steam Web API key |
+| `base_url` | `https://api.steampowered.com` | Where the Steam Web API's paths start (e.g. a proxy or mirror) |
+| `store_url` | `https://store.steampowered.com/api/` | Where the Storefront API's paths start |
 | `timeout` | `10` | Seconds to wait for Steam's answer. With `:net_http` this limits each read, so an answer that arrives slowly can take longer in total |
 | `connect_timeout` | `5` | Seconds to open the connection |
 | `adapter` | `:net_http` | [Faraday adapter](https://lostisland.github.io/faraday/#/adapters/index); add its gem to your Gemfile |
@@ -38,7 +40,7 @@ Calling an endpoint that needs a key without one raises `SteamApiClient::Errors:
 | `max_retry_wait` | `30` | The longest wait before a retry, in seconds |
 | `connection { \|faraday\| ... }` | none | Customizes the Faraday connection (middleware, adapter options) |
 
-Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs. `timeout` and `connect_timeout` must be positive numbers of seconds. `Client.configure` rejects other values (including `nil`) with `ArgumentError`; `Client.new` and the client's writers also accept `nil` to fall back to the global value.
+Every setting can be given globally (`Client.configure`) or per client (`Client.new(timeout: 3)`, or a block for the connection). Per-client values win. `Client.reset_config!` restores the defaults, which is handy in specs. `timeout` and `connect_timeout` must be positive numbers of seconds. `Client.configure` rejects other values (including `nil`) with `ArgumentError`; `Client.new` and the client's writers also accept `nil` to fall back to the global value. `base_url` and `store_url` must not include a user or password (`https://user:pass@host/` raises `ArgumentError`); set the `Authorization` header in the `connection` block if your proxy needs a login.
 
 ```ruby
 SteamApiClient::Client.configure do |config|

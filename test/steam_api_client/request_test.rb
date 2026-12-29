@@ -35,6 +35,28 @@ class RequestTest < SteamApiClient::Test
     assert_equal "https://store.steampowered.com/api/appdetails/?appids=123&cc=US&l=en", request.send(:url)
   end
 
+  def test_builds_urls_from_configured_base_and_store_urls
+    client = SteamApiClient::Client.new(
+      api_token: "test_api_key", base_url: "https://steam-proxy.example/api/", store_url: "https://store-proxy.example/api/"
+    )
+
+    assert_equal "https://steam-proxy.example/api/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123",
+      build(client: client).send(:url)
+    assert_equal "https://store-proxy.example/api/appdetails/?appids=123&cc=US&l=en",
+      build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123}, client: client).send(:url)
+  end
+
+  def test_builds_urls_from_base_and_store_urls_without_a_trailing_slash
+    client = SteamApiClient::Client.new(
+      api_token: "test_api_key", base_url: "https://proxy.example/api", store_url: "https://store-proxy.example/api"
+    )
+
+    assert_equal "https://proxy.example/api/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123",
+      build(client: client).send(:url)
+    assert_equal "https://store-proxy.example/api/appdetails/?appids=123&cc=US&l=en",
+      build(endpoint: SteamApiClient::Endpoints::ALL[:app_details], params: {appid: 123}, client: client).send(:url)
+  end
+
   def test_loads_alone_and_builds_a_url_without_faraday_loading_uri
     Dir.mktmpdir do |stubs|
       File.write(File.join(stubs, "faraday.rb"), "")

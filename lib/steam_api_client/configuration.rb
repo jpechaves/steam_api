@@ -12,6 +12,10 @@ module SteamApiClient
 
     # Steam Web API token, sent on the endpoints that need one
     attr_accessor :api_token
+    # Where the Steam Web API's paths start, e.g. a proxy or mirror
+    attr_reader :base_url
+    # Where the Storefront API's paths start
+    attr_reader :store_url
     # How long to wait for Steam's answer, in seconds. With :net_http this limits each read,
     # not the whole request: an answer that arrives slowly, in pieces, can take longer.
     attr_reader :timeout
@@ -29,6 +33,8 @@ module SteamApiClient
 
     def initialize
       @api_token = nil
+      @base_url = "https://api.steampowered.com"
+      @store_url = "https://store.steampowered.com/api/"
       @timeout = DEFAULT_TIMEOUT
       @connect_timeout = DEFAULT_CONNECT_TIMEOUT
       @adapter = DEFAULT_ADAPTER
@@ -46,6 +52,16 @@ module SteamApiClient
     # @return [Proc, nil] the block, nil when none is set
     def connection(&block)
       block ? @connection = block : @connection
+    end
+
+    # @raise [ArgumentError] if it has credentials, or isn't an http or https URL with a host
+    def base_url=(url)
+      @base_url = self.class.checked_url(:base_url, url)
+    end
+
+    # @raise [ArgumentError] if it has credentials, or isn't an http or https URL with a host
+    def store_url=(url)
+      @store_url = self.class.checked_url(:store_url, url)
     end
 
     # @raise [ArgumentError] if it isn't a positive number of seconds
@@ -67,8 +83,8 @@ module SteamApiClient
     # @return [Hash{Symbol => Object}] the settings, with the token redacted. The connection block is left out.
     def to_h
       {
-        api_token: token? ? "[REDACTED]" : nil, timeout: timeout, connect_timeout: connect_timeout, adapter: adapter,
-        retries: retries, max_retry_wait: max_retry_wait
+        api_token: token? ? "[REDACTED]" : nil, base_url: base_url, store_url: store_url, timeout: timeout,
+        connect_timeout: connect_timeout, adapter: adapter, retries: retries, max_retry_wait: max_retry_wait
       }
     end
 
@@ -89,13 +105,29 @@ module SteamApiClient
       raise ArgumentError, "#{name} must be a positive number of seconds, got #{value.inspect}"
     end
 
+    # @api private
+    # @param [Symbol] name the setting, for the error message
+    # @param [String] url an http or https URL without credentials
+    # @return [String] the URL, when it is an http or https URL with a host and no credentials
+    # @raise [ArgumentError] if it isn't an http or https URL with a host, or has a user or password, without showing the URL
+    def self.checked_url(name, url)
+      uri = begin
+        ::URI.parse(url.to_s)
+      rescue ::URI::InvalidURIError
+        nil
+      end
+      return url if url.is_a?(::String) && uri.is_a?(::URI::HTTP) && uri.host.to_s != "" && !uri.userinfo
+
+      raise ArgumentError, "#{name} must be an http or https URL with a host and no credentials", cause: nil
+    end
+
     # The settings of a Configuration or a Client, with the token redacted
     # @param [SteamApiClient::Configuration, SteamApiClient::Client] object
     # @return [String]
     def self.inspect_settings(object)
       token = object.api_token.to_s.empty? ? "nil" : "[REDACTED]"
-      settings = "timeout=#{object.timeout} connect_timeout=#{object.connect_timeout} adapter=#{object.adapter.inspect} " \
-        "retries=#{object.retries} max_retry_wait=#{object.max_retry_wait}"
+      names = %i[base_url store_url timeout connect_timeout adapter retries max_retry_wait]
+      settings = names.map { |name| "#{name}=#{object.public_send(name).inspect}" }.join(" ")
       "#<#{object.class.name} api_token=#{token} #{settings}>"
     end
   end

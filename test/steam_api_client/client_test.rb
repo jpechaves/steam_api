@@ -133,11 +133,107 @@ class ClientTest < SteamApiClient::Test
     assert_attributes Client.new(retries: 0, max_retry_wait: 1), retries: 0, max_retry_wait: 1
   end
 
+  def test_base_url_defaults_to_steams_web_api_and_falls_back_to_the_configured_one
+    assert_equal "https://api.steampowered.com", Client.new.base_url
+
+    Client.configure { |config| config.base_url = "https://steam-proxy.example/api" }
+
+    assert_equal "https://steam-proxy.example/api", Client.new.base_url
+  end
+
+  def test_store_url_defaults_to_steams_storefront_api_and_falls_back_to_the_configured_one
+    assert_equal "https://store.steampowered.com/api/", Client.new.store_url
+
+    Client.configure { |config| config.store_url = "https://store-proxy.example/api/" }
+
+    assert_equal "https://store-proxy.example/api/", Client.new.store_url
+  end
+
+  def test_base_url_and_store_url_prefer_the_ones_given_to_the_instance
+    Client.configure do |config|
+      config.base_url = "https://steam-proxy.example/api"
+      config.store_url = "https://store-proxy.example/api/"
+    end
+    client = Client.new(base_url: "https://instance.example/api", store_url: "https://store-instance.example/api/")
+
+    assert_equal "https://instance.example/api", client.base_url
+    assert_equal "https://store-instance.example/api/", client.store_url
+  end
+
   def test_base_endpoint
     assert_equal "https://api.steampowered.com", Client.new.base_endpoint
   end
 
   def test_storefront_endpoint
     assert_equal "https://store.steampowered.com/api/", Client.new.storefront_endpoint
+  end
+
+  def test_subclass_overriding_base_endpoint_builds_web_api_requests_against_it
+    subclass = Class.new(Client) do
+      def base_endpoint = "https://mine.example/"
+    end
+    client = subclass.new(api_token: "test_api_key")
+
+    stub_request(:get, "https://mine.example/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123")
+      .to_return(status: 200, body: "{}")
+
+    client.player_summaries.retrieve(steamids: [123])
+
+    assert_requested :get, "https://mine.example/ISteamUser/GetPlayerSummaries/v0002/?key=test_api_key&steamids=123"
+  end
+
+  def test_subclass_overriding_storefront_endpoint_builds_store_requests_against_it
+    subclass = Class.new(Client) do
+      def storefront_endpoint = "https://mine.example/"
+    end
+    client = subclass.new
+
+    stub_request(:get, "https://mine.example/appdetails/?appids=123&cc=US&l=en")
+      .to_return(status: 200, body: '{"123":{"success":true,"data":{"type":"game","name":"Dota 2"}}}')
+
+    client.app_details.retrieve(appid: 123)
+
+    assert_requested :get, "https://mine.example/appdetails/?appids=123&cc=US&l=en"
+  end
+
+  def test_rejects_base_and_store_urls_with_credentials_without_showing_them
+    [
+      "https://user:SECRET@proxy.example/api",
+      "https://user:SECRET@proxy.example/api/"
+    ].each do |url|
+      [:base_url, :store_url].each do |setting|
+        error = assert_raises(ArgumentError) { Client.new(setting => url) }
+        refute_includes error.message, "SECRET"
+        refute_includes error.message, url
+
+        client = Client.new
+        error = assert_raises(ArgumentError) { client.public_send(:"#{setting}=", url) }
+        refute_includes error.message, "SECRET"
+
+        error = assert_raises(ArgumentError) { Client.configure { |config| config.public_send(:"#{setting}=", url) } }
+        refute_includes error.message, "SECRET"
+      end
+    end
+  end
+
+  def test_rejects_an_invalid_base_or_store_url_without_showing_it
+    [
+      "https://user:SECRET@proxy.example/",
+      "https://user:SE/CRET@proxy.example/",
+      "proxy.example",
+      "",
+      "https://",
+      "ftp://x/"
+    ].each do |url|
+      [:base_url, :store_url].each do |setting|
+        error = assert_raises(ArgumentError) { Client.new(setting => url) }
+        refute_includes error.message, "SECRET"
+        refute_includes error.full_message, "SECRET"
+        next if url.empty?
+
+        refute_includes error.message, url
+        refute_includes error.full_message, url
+      end
+    end
   end
 end
