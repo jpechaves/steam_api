@@ -54,17 +54,17 @@ module SteamApiClient
       block ? @connection = block : @connection
     end
 
-    # @raise [ArgumentError] if it isn't a positive number of seconds
-    # @raise [ArgumentError] if it has credentials, or isn't a URL
+    # @raise [ArgumentError] if it has credentials, or isn't an http or https URL with a host
     def base_url=(url)
       @base_url = self.class.checked_url(:base_url, url)
     end
 
-    # @raise [ArgumentError] if it has credentials, or isn't a URL
+    # @raise [ArgumentError] if it has credentials, or isn't an http or https URL with a host
     def store_url=(url)
       @store_url = self.class.checked_url(:store_url, url)
     end
 
+    # @raise [ArgumentError] if it isn't a positive number of seconds
     def timeout=(seconds)
       @timeout = self.class.checked_seconds(:timeout, seconds)
     end
@@ -107,13 +107,18 @@ module SteamApiClient
 
     # @api private
     # @param [Symbol] name the setting, for the error message
-    # @param [String] url a URL without credentials
-    # @return [String] the URL, when it is valid and has no credentials
-    # @raise [ArgumentError] if it isn't a URL or has a user or password, without showing the URL
+    # @param [String] url an http or https URL without credentials
+    # @return [String] the URL, when it is an http or https URL with a host and no credentials
+    # @raise [ArgumentError] if it isn't an http or https URL with a host, or has a user or password, without showing the URL
     def self.checked_url(name, url)
-      raise ArgumentError, "#{name} must be a URL without credentials" unless url.is_a?(::String) && !url.match?(/[\s@]/)
+      uri = begin
+        ::URI.parse(url.to_s)
+      rescue ::URI::InvalidURIError
+        nil
+      end
+      return url if url.is_a?(::String) && uri.is_a?(::URI::HTTP) && uri.host.to_s != "" && !uri.userinfo
 
-      url
+      raise ArgumentError, "#{name} must be an http or https URL with a host and no credentials", cause: nil
     end
 
     # The settings of a Configuration or a Client, with the token redacted

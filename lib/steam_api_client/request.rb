@@ -41,9 +41,9 @@ module SteamApiClient
     def run
       freeze
 
-      Response.new(raw_response: perform, endpoint: endpoint, request: self).tap do |response|
-        failure_handler.call(response)
-      end
+      response = Response.new(raw_response: perform, endpoint: endpoint, request: self)
+      failure_handler.call(response)
+      response
     end
 
     # Redacts the client's API token in text that can echo the request
@@ -69,41 +69,44 @@ module SteamApiClient
     # Every endpoint of the gem is a GET, with its params in the query string.
     def perform
       client.request_connection.run_request(:get, url, nil, nil) do |request|
-        request_options.each { |option, value| request.options.public_send(:"#{option}=", value) }
+        request.options.update(request_options)
       end
-    rescue ::Faraday::TimeoutError => error
-      raise_timeout(error)
-    rescue ::Faraday::ConnectionFailed => error
+    rescue ::Faraday::TimeoutError, ::Faraday::ConnectionFailed, ::Faraday::SSLError => error
+      raise_request_error(error)
+    end
+
+    def raise_request_error(error)
       # Faraday reports a connect timeout (Net::OpenTimeout) as ConnectionFailed
-      raise_timeout(error) if error.wrapped_exception.is_a?(::Timeout::Error)
-      raise_connection_error(error)
-    rescue ::Faraday::SSLError => error
-      raise_connection_error(error)
-    end
+      timeout = error.is_a?(::Faraday::TimeoutError) ||
+        (error.is_a?(::Faraday::ConnectionFailed) && error.wrapped_exception.is_a?(::Timeout::Error))
+      cause = sanitized_cause(error)
+      if timeout
+        raise SteamApiClient::Errors::HttpTimeout.new(
+          nil, "The request to Steam timed out (timeout: #{client.timeout}s, connect_timeout: #{client.connect_timeout}s)"
+        ), cause: cause
+      end
 
-    def raise_timeout(error)
-      raise SteamApiClient::Errors::HttpTimeout.new(
-        nil, "The request to Steam timed out (timeout: #{client.timeout}s, connect_timeout: #{client.connect_timeout}s)"
-      ), cause: sanitized_cause(error)
-    end
-
-    def raise_connection_error(error)
       raise SteamApiClient::Errors::ConnectionError,
         "Could not connect to Steam (endpoint: #{endpoint.name}): #{redact(error.message)}",
-        cause: sanitized_cause(error)
+        cause: cause
+    end
+
+    def request_options
+      {timeout: client.timeout, open_timeout: client.connect_timeout}
     end
 
     # Exception#full_message prints the whole chain of causes. When any of them shows
     # the token, the error is replaced with a redacted copy that has no cause of its own.
     def sanitized_cause(error)
-      messages = Enumerator.produce(error, &:cause).take_while(&:itself).map(&:message)
+      messages = []
+      cause = error
+      while cause
+        messages << cause.message
+        cause = cause.cause
+      end
       return error if messages.all? { |message| redact(message) == message }
 
       error.class.new(redact(error.message)).tap { |copy| copy.set_backtrace(error.backtrace) }
-    end
-
-    def request_options
-      {timeout: client.timeout, open_timeout: client.connect_timeout}
     end
 
     def ensure_api_token!
@@ -117,9 +120,8 @@ module SteamApiClient
     def build_url(query)
       query = {key: client.api_token}.merge(query) if endpoint.key?
       base = (endpoint.api == :store) ? client.storefront_endpoint : client.base_endpoint
-      base = "#{base}/" unless base.to_s.end_with?("/")
 
-      url = URI.join(base, endpoint.path)
+      url = URI.join("#{base.chomp("/")}/", endpoint.path)
       url.query = URI.encode_www_form(query)
       url.to_s
     end

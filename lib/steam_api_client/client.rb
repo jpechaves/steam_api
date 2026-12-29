@@ -66,14 +66,14 @@ module SteamApiClient
 
     attr_writer :api_token
 
-    # @raise [ArgumentError] if it has credentials, or isn't a URL, or nil to use the global one
-    def base_url=(url)
-      @base_url = url.nil? ? nil : Configuration.checked_url(:base_url, url)
-    end
-
-    # @raise [ArgumentError] if it has credentials, or isn't a URL, or nil to use the global one
-    def store_url=(url)
-      @store_url = url.nil? ? nil : Configuration.checked_url(:store_url, url)
+    # The URL settings, each falling back to the global one when the client was given none.
+    # Setting one to nil restores that fallback; a value that has credentials, or isn't an http or
+    # https URL with a host, raises ArgumentError.
+    %i[base_url store_url].each do |name|
+      define_method(name) { instance_variable_get(:"@#{name}") || config.public_send(name) }
+      define_method(:"#{name}=") do |url|
+        instance_variable_set(:"@#{name}", url.nil? ? nil : Configuration.checked_url(name, url))
+      end
     end
 
     # One method per endpoint, e.g. `client.player_level.retrieve(steamid: ...)`
@@ -86,8 +86,8 @@ module SteamApiClient
     # The block customizes this client's connection (middleware, adapter options...). It runs
     # when the connection is built, after the global `config.connection` block.
     # @param [String, nil] api_token the Steam Web API token
-    # @param [String, nil] base_url where the Steam Web API's paths start. Must not include credentials.
-    # @param [String, nil] store_url where the Storefront API's paths start. Must not include credentials.
+    # @param [String, nil] base_url where the Steam Web API's paths start. Must be http or https with a host, and no credentials.
+    # @param [String, nil] store_url where the Storefront API's paths start. Must be http or https with a host, and no credentials.
     # @param [Numeric, nil] timeout how long to wait for Steam's answer, in seconds. Must be positive.
     # @param [Numeric, nil] connect_timeout how long to wait to connect, in seconds. Must be positive.
     # @param [Symbol, nil] adapter the Faraday adapter
@@ -126,16 +126,6 @@ module SteamApiClient
     # @return [String, nil]
     def api_token
       @api_token || config.api_token
-    end
-
-    # @return [String] where the Steam Web API's paths start
-    def base_url
-      @base_url || config.base_url
-    end
-
-    # @return [String] where the Storefront API's paths start
-    def store_url
-      @store_url || config.store_url
     end
 
     # @return [Numeric] how long to wait for Steam's answer, in seconds (see {Configuration#timeout})

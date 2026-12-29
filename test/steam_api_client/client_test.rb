@@ -217,7 +217,23 @@ class ClientTest < SteamApiClient::Test
   end
 
   def test_rejects_an_invalid_base_or_store_url_without_showing_it
-    error = assert_raises(ArgumentError) { Client.new(base_url: "https://user:SECRET@proxy.example/") }
-    refute_includes error.message, "SECRET"
+    [
+      "https://user:SECRET@proxy.example/",
+      "https://user:SE/CRET@proxy.example/",
+      "proxy.example",
+      "",
+      "https://",
+      "ftp://x/"
+    ].each do |url|
+      [:base_url, :store_url].each do |setting|
+        error = assert_raises(ArgumentError) { Client.new(setting => url) }
+        refute_includes error.message, "SECRET"
+        refute_includes error.full_message, "SECRET"
+        next if url.empty?
+
+        refute_includes error.message, url
+        refute_includes error.full_message, url
+      end
+    end
   end
 end
