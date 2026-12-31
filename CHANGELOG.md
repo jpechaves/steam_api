@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `pp` and `pretty_inspect` on a model now shorten long strings and lists the same way `#inspect` does, instead of printing full HTML descriptions and long arrays (#236).
+- `null` entries inside lists are now left out as a precaution instead of returned as `nil`; lists still return only values of their type, and a list with only `null` entries is `[]`.
 - The gem now requires `uri` itself instead of relying on Faraday to load it, so building a request URL does not depend on Faraday's requires. A new test loads `steam_api_client` without Bundler or the test helper, with `faraday` stubbed so it cannot load `uri`, and builds a request URL (#177).
 
 ## [1.13.0] - 2026-12-22
